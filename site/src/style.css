@@ -75,7 +75,7 @@ h3 {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  max-width: 68rem;
+  max-width: 76rem;
   margin: 0 auto;
   padding: 1.25rem;
 }
@@ -103,13 +103,59 @@ h3 {
 
 .home,
 .bottom {
-  max-width: 45rem;
+  max-width: 76rem;
   margin: 0 auto;
   padding: 0 1.25rem;
 }
 
 .home {
   padding-top: clamp(1.5rem, 6vh, 3.5rem);
+}
+
+.home > section,
+.bottom p {
+  max-width: 45rem;
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: clamp(2.5rem, 5vw, 4.5rem);
+  align-items: start;
+}
+
+.languages > p {
+  margin-top: 0.4rem;
+  color: var(--soft);
+}
+
+#wall {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 1.15rem;
+  margin-top: 0.9rem;
+  list-style: none;
+}
+
+#wall button {
+  min-height: 2.3rem;
+  padding: 0;
+  font-size: 1.2rem;
+  font-weight: 450;
+  border: 0;
+  border-radius: 0.2rem;
+}
+
+#wall button:hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 0.25em;
+}
+
+#wall button[aria-pressed="true"] {
+  -webkit-text-stroke: 0.4px;
+  color: var(--text);
+  text-decoration: underline 2px var(--orange);
+  text-underline-offset: 0.25em;
 }
 
 .lead {
@@ -322,7 +368,7 @@ code {
   display: grid;
   grid-template-columns: 12rem minmax(0, 44rem);
   gap: 4rem;
-  max-width: 68rem;
+  max-width: 76rem;
   margin: 0 auto;
   padding: 1.5rem 1.25rem 0;
 }
@@ -443,6 +489,12 @@ th code {
   font: inherit;
   border: 1px solid #8c8c8c;
   border-radius: 0.5rem;
+}
+
+@media (max-width: 60rem) {
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 
 @media (max-width: 52rem) {

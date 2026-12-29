@@ -39,7 +39,7 @@ function setMode(next) {
   talk.disabled = next === "preparing" || next === "stopping" || next === "file";
   $("open").textContent = next === "file" ? "Cancel" : "Choose a file";
   $("open").disabled = next !== "idle" && next !== "file";
-  $("lang").disabled = next !== "idle";
+  for (const control of [$("lang"), ...$("wall").querySelectorAll("button")]) control.disabled = next !== "idle";
   if (next === "idle") showProgress(null);
   if (next !== "listening") clearInterval(timer);
   $("exports").hidden = !words.length || next === "listening" || next === "stopping";
@@ -82,6 +82,7 @@ async function ready() {
 async function choose(code) {
   lang = code;
   $("lang").value = code;
+  for (const button of $("wall").querySelectorAll("button")) button.ariaPressed = String(button.value === code);
   if (!words.length) $("text").lang = htmlLang(code);
   await ready();
 }
@@ -200,6 +201,21 @@ for (const [label, tested] of [
     group.append(new Option(l.english === l.own ? l.english : `${l.english} (${l.own})`, l.code));
   }
   $("lang").append(group);
+}
+
+for (const l of all.filter((l) => !l.variant)) {
+  const button = document.createElement("button");
+  button.value = l.code;
+  button.textContent = l.own;
+  button.lang = htmlLang(l.code);
+  button.title = l.english;
+  button.onclick = () => {
+    choose(l.code);
+    if ($("tool").getBoundingClientRect().top < 0) $("tool").scrollIntoView();
+  };
+  const item = document.createElement("li");
+  item.append(button);
+  $("wall").append(item);
 }
 
 $("lang").onchange = () => choose($("lang").value);

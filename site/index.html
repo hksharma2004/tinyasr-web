@@ -28,36 +28,46 @@
     </header>
 
     <main class="home">
-      <h1>Speech to text in your browser</h1>
-      <p class="lead">Talk, or add a recording. It's free, and your audio stays on this device.</p>
+      <div class="hero">
+        <div>
+          <h1>Speech to text in your browser</h1>
+          <p class="lead">Talk, or add a recording. It's free, and your audio stays on this device.</p>
 
-      <section id="tool" class="tool" aria-label="Transcriber">
-        <div class="bar">
-          <label for="lang">Language</label>
-          <select id="lang"></select>
+          <section id="tool" class="tool" aria-label="Transcriber">
+            <div class="bar">
+              <label for="lang">Language</label>
+              <select id="lang"></select>
+            </div>
+
+            <div id="sheet" class="sheet" tabindex="0" role="log" aria-label="Transcript">
+              <p id="empty" class="empty">Your text appears here.<span class="mouse"> You can also drop an audio or video file.</span></p>
+              <p id="text" dir="auto" hidden><span id="ink"></span> <span id="pencil" class="draft"></span></p>
+            </div>
+
+            <progress id="progress" max="1" aria-label="Progress" hidden></progress>
+
+            <div class="bar">
+              <button id="talk" class="main">Start talking</button>
+              <button id="open">Choose a file</button>
+              <input id="file" type="file" accept="audio/*,video/*" hidden />
+              <div id="exports" class="exports" hidden>
+                <button data-save="copy">Copy</button>
+                <button data-save="txt" title="Save as a text file">Text file</button>
+                <button data-save="srt" title="Save as SRT subtitles">SRT</button>
+                <button data-save="vtt" title="Save as VTT subtitles">VTT</button>
+                <button data-save="clear">Clear</button>
+              </div>
+            </div>
+          </section>
+          <p id="status" class="status" role="status"></p>
         </div>
 
-        <div id="sheet" class="sheet" tabindex="0" role="log" aria-label="Transcript">
-          <p id="empty" class="empty">Your text appears here.<span class="mouse"> You can also drop an audio or video file.</span></p>
-          <p id="text" dir="auto" hidden><span id="ink"></span> <span id="pencil" class="draft"></span></p>
-        </div>
-
-        <progress id="progress" max="1" aria-label="Progress" hidden></progress>
-
-        <div class="bar">
-          <button id="talk" class="main">Start talking</button>
-          <button id="open">Choose a file</button>
-          <input id="file" type="file" accept="audio/*,video/*" hidden />
-          <div id="exports" class="exports" hidden>
-            <button data-save="copy">Copy</button>
-            <button data-save="txt" title="Save as a text file">Text file</button>
-            <button data-save="srt" title="Save as SRT subtitles">SRT</button>
-            <button data-save="vtt" title="Save as VTT subtitles">VTT</button>
-            <button data-save="clear">Clear</button>
-          </div>
-        </div>
-      </section>
-      <p id="status" class="status" role="status"></p>
+        <section class="languages" aria-labelledby="languages-title">
+          <h2 id="languages-title">Pick your language</h2>
+          <p>Hindi and English are tested. The rest should work, but I haven't checked them.</p>
+          <ul id="wall"></ul>
+        </section>
+      </div>
 
       <section class="questions">
         <h2>Questions</h2>
