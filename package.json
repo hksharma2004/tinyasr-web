@@ -1,0 +1,14 @@
+{
+  "name": "tinyasr-web-monorepo",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "site"
+  ],
+  "scripts": {
+    "build": "npm run build -w tinyasr-web && npm run build -w site",
+    "test": "npm test -w tinyasr-web",
+    "dev": "npm run build -w tinyasr-web && npm run dev -w site"
+  }
+}

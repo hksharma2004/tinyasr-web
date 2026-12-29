@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tinyasr-web: speech to text that runs in the browser</title>
+    <meta name="description" content="Turn speech into text in your browser, in Hindi, English and many more languages. No server, no account. Free to use, and an npm package for your own app." />
+    <meta property="og:title" content="Talk, and your browser writes it down" />
+    <meta property="og:description" content="Speech to text that runs on your own device. Free to use, and an npm package for your own app." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://asr.harsh1.me/" />
+    <link rel="canonical" href="https://asr.harsh1.me/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#dfe8f7" />
+    <script type="module" src="/src/main.js"></script>
+  </head>
+  <body>
+    <main>
+      <section class="writer" aria-labelledby="title">
+        <header>
+          <h1 id="title">Talk, and your browser writes it down</h1>
+          <p>No server, no account, no cost. Your voice never leaves this device.</p>
+        </header>
+
+        <div class="controls">
+          <label>
+            <span class="hidden">Language</span>
+            <select id="lang"></select>
+          </label>
+          <button id="talk" class="main">Start talking</button>
+          <button id="open">Choose a file</button>
+          <input id="file" type="file" accept="audio/*,video/*" hidden />
+        </div>
+
+        <div id="sheet" class="sheet" tabindex="0" role="log" aria-label="Transcript">
+          <p id="own" class="own" aria-hidden="true"></p>
+          <p id="text" class="text" dir="auto" hidden><span id="ink"></span> <span id="pencil"></span></p>
+        </div>
+
+        <div class="below">
+          <p id="status" role="status"></p>
+          <div id="exports" class="exports" hidden>
+            <button data-save="copy">Copy text</button>
+            <button data-save="txt">Save text</button>
+            <button data-save="srt">Save SRT</button>
+            <button data-save="vtt">Save VTT</button>
+            <button data-save="clear">Clear</button>
+          </div>
+        </div>
+      </section>
+
+      <section class="languages" aria-labelledby="languages-title">
+        <h2 id="languages-title">Pick yours</h2>
+        <p>
+          Hindi and English are tested in this package. The rest come from the same model family and should work, but I
+          haven't checked them.
+        </p>
+        <ul id="wall"></ul>
+      </section>
+
+      <section class="code" aria-labelledby="code-title">
+        <div>
+          <h2 id="code-title">Put it in your app</h2>
+          <p>One install, no API key. Each language is a download of about 35 MB that the browser keeps.</p>
+          <pre><code>npm install tinyasr-web</code></pre>
+        </div>
+        <div class="examples">
+          <figure>
+            <figcaption>From the microphone</figcaption>
+            <pre><code data-sample="live"></code></pre>
+          </figure>
+          <figure>
+            <figcaption>From a file</figcaption>
+            <pre><code data-sample="file"></code></pre>
+          </figure>
+        </div>
+        <div class="notes">
+          <div>
+            <h3>Words come with ids</h3>
+            <p>
+              Each word is <code>{ id, text, start, end }</code>. Draft words keep their id while the text settles, so your
+              interface doesn't flicker.
+            </p>
+          </div>
+          <div>
+            <h3>Know when to answer</h3>
+            <p>
+              <code>turnEnd</code> fires when the speaker has finished, which is the moment a voice assistant should reply.
+            </p>
+          </div>
+          <div>
+            <h3>Any audio stream</h3>
+            <p>Pass <code>mic.start({ stream })</code> to caption a call or a tab instead of the microphone.</p>
+          </div>
+          <div>
+            <h3>Make it faster</h3>
+            <p>It works without setup. Send these two headers and it uses several processor threads.</p>
+            <pre><code data-sample="headers"></code></pre>
+          </div>
+        </div>
+      </section>
+
+      <section class="proof" aria-labelledby="proof-title">
+        <h2 id="proof-title">How often it gets a word wrong</h2>
+        <p>
+          Words wrong per 100 on the FLEURS test recordings. Lower is better, and it can pass 100 when a model adds words
+          nobody said.
+        </p>
+        <div class="scroll" tabindex="0" role="region" aria-labelledby="proof-title">
+          <table>
+            <thead>
+              <tr>
+                <th scope="col">Language</th>
+                <th scope="col">TinyASR<br />34 MB</th>
+                <th scope="col">Whisper Base<br />148 MB</th>
+                <th scope="col">Whisper Large v3<br />3.1 GB</th>
+                <th scope="col">Google Chirp 3<br />cloud</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><th scope="row">Hindi</th><td>10.4</td><td>102</td><td>27.5</td><td>8.4</td></tr>
+              <tr><th scope="row">Bengali</th><td>14.5</td><td>151</td><td>75.3</td><td>12.8</td></tr>
+              <tr><th scope="row">Tamil</th><td>25.0</td><td>100</td><td>47.0</td><td>22.9</td></tr>
+              <tr><th scope="row">Marathi</th><td>18.2</td><td>126</td><td>76.2</td><td>14.5</td></tr>
+              <tr><th scope="row">Arabic</th><td>5.0</td><td>48.3</td><td>9.3</td><td>3.9</td></tr>
+              <tr><th scope="row">English</th><td>7.8</td><td>11.7</td><td>4.1</td><td>3.4</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p>
+          These figures are from the <a href="https://dkaraush.github.io/tinyasr/benchmark.html">TinyASR author's benchmark</a>.
+          I ran 40 clips per language through this package and got 10.8 for Hindi and 6.8 for English.
+        </p>
+      </section>
+
+      <section class="limits" aria-labelledby="limits-title">
+        <h2 id="limits-title">When to use something else</h2>
+        <ul>
+          <li>You only need English and accuracy matters most. Whisper Large and the cloud services make fewer mistakes.</li>
+          <li>You need to know who is speaking, or a translation. It does neither.</li>
+          <li>People switch languages mid-sentence. It listens for one language at a time.</li>
+          <li>Your users have very slow phones. Live text can fall behind there; files still work.</li>
+        </ul>
+      </section>
+    </main>
+
+    <footer>
+      <p>
+        Built by <a href="https://harsh1.me">Harsh</a> on <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>. Not
+        affiliated with its authors. Apache 2.0.
+        Get it on <a href="https://www.npmjs.com/package/tinyasr-web">npm</a> or read the
+        <a href="https://github.com/hksharma2004/tinyasr-web">source</a>.
+      </p>
+      <p>Models download from Hugging Face, which sees your IP address as any website does. It never receives audio.</p>
+    </footer>
+  </body>
+</html>

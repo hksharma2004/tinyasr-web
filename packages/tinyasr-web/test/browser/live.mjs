@@ -1,0 +1,216 @@
+import assert from "node:assert/strict";
+import { fileURLToPath } from "node:url";
+import * as playwright from "playwright";
+import { wordErrorRate } from "../wer.mjs";
+
+export async function prepare(page) {
+  await page.exposeFunction("click", () => page.mouse.click(10, 10));
+  await page.evaluate(() => {
+    window.wait = (seconds) => new Promise((resolve) => setTimeout(resolve, seconds * 1000));
+    window.watch = (recognizer) => {
+      const log = { partial: 0, partialBeforeFinal: 0, turns: 0, words: [], states: [], errors: [] };
+      recognizer.on("partial", (words) => {
+        if (words.length) log.partial++;
+        if (words.length && !log.words.length) log.partialBeforeFinal++;
+      });
+      recognizer.on("final", (words) => log.words.push(...words));
+      recognizer.on("turnEnd", () => log.turns++);
+      recognizer.on("state", (state) => log.states.push(state));
+      recognizer.on("error", (err) => log.errors.push(err.code ?? String(err)));
+      return log;
+    };
+    window.text = (log) => asr.wordsToText(log.words);
+    window.speaker = async () => {
+      await click();
+      const context = new AudioContext();
+      await context.resume();
+      const output = context.createMediaStreamDestination();
+      return {
+        stream: output.stream,
+        async play(url) {
+          const source = context.createBufferSource();
+          source.buffer = await context.decodeAudioData(await (await fetch(url)).arrayBuffer());
+          source.connect(output);
+          source.start();
+          await new Promise((resolve) => (source.onended = resolve));
+        },
+      };
+    };
+    window.phoneCall = async (stream) => {
+      const [here, there] = [new RTCPeerConnection(), new RTCPeerConnection()];
+      here.onicecandidate = (e) => there.addIceCandidate(e.candidate);
+      there.onicecandidate = (e) => here.addIceCandidate(e.candidate);
+      const answered = new Promise((resolve) => (there.ontrack = (e) => resolve(e.streams[0])));
+      here.addTrack(stream.getAudioTracks()[0], stream);
+      await here.setLocalDescription();
+      await there.setRemoteDescription(here.localDescription);
+      await there.setLocalDescription();
+      await here.setRemoteDescription(there.localDescription);
+      return { stream: await answered, hangUp: () => there.getTransceivers()[0].stop() };
+    };
+  });
+}
+
+export const live = {
+  async "transcribes a stream while it plays"({ open, clip }) {
+    const page = await open({ isolated: true });
+    const clips = [clip("en", 0), clip("en", 1)];
+    const r = await page.evaluate(
+      async (urls) => {
+        const recognizer = await asr.createRecognizer({ lang: "en" });
+        const log = watch(recognizer);
+        const { stream, play } = await speaker();
+        await recognizer.start({ stream });
+        for (const url of urls) {
+          await play(url);
+          await wait(1);
+        }
+        await recognizer.stop();
+        return { ...log, text: text(log), live: stream.getAudioTracks()[0].readyState };
+      },
+      clips.map((c) => c.url),
+    );
+    const wer = wordErrorRate([clips.map((c) => c.transcript).join(" ")], [r.text]);
+    assert(wer < 15, `${wer.toFixed(0)}% wrong: ${r.text}`);
+    assert(r.partialBeforeFinal > 0, "no partial words before the first final");
+    assert(r.turns >= 1, "no turn end");
+    assert.equal(new Set(r.words.map((w) => w.id)).size, r.words.length);
+    assert.deepEqual(r.states, ["starting", "listening", "stopping", "idle"]);
+    assert.deepEqual(r.errors, []);
+    assert.equal(r.live, "live");
+  },
+
+  async "keeps the last words when stopped, and starts again"({ open, clip }) {
+    const page = await open({ isolated: true });
+    const { url, transcript } = clip("en", 0);
+    const r = await page.evaluate(async (url) => {
+      const recognizer = await asr.createRecognizer({ lang: "en" });
+      const early = recognizer.start({ stream: (await speaker()).stream });
+      await recognizer.stop();
+      await early;
+      const afterEarly = recognizer.state;
+      const log = watch(recognizer);
+      const first = await speaker();
+      await recognizer.start({ stream: first.stream });
+      const twice = await attempt(recognizer.start({ stream: first.stream }));
+      await first.play(url);
+      await Promise.all([recognizer.stop(), recognizer.stop()]);
+      const atStop = text(log);
+      await wait(0.5);
+      const later = text(log);
+
+      log.words.length = 0;
+      const second = await speaker();
+      await recognizer.start({ stream: second.stream });
+      await second.play(url);
+      await recognizer.stop();
+      return { afterEarly, twice, atStop, later, again: text(log) };
+    }, url);
+    assert.equal(r.afterEarly, "idle");
+    assert.match(r.twice.message, /start\(\) was called while listening/);
+    assert(wordErrorRate([transcript], [r.atStop]) < 20, r.atStop);
+    assert.equal(r.later, r.atStop);
+    assert(wordErrorRate([transcript], [r.again]) < 20, r.again);
+  },
+
+  async "listens while a file in another language is transcribed"({ open, clip }) {
+    const page = await open({ isolated: true });
+    const en = clip("en", 0);
+    const hi = clip("hi", 0);
+    const r = await page.evaluate(
+      async ([en, hi]) => {
+        const recognizer = await asr.createRecognizer({ lang: "en" });
+        const log = watch(recognizer);
+        const { stream, play } = await speaker();
+        await recognizer.start({ stream });
+        const [, file] = await Promise.all([play(en), asr.transcribe(hi, { lang: "hi" })]);
+        await recognizer.stop();
+        return { live: text(log), file: file.text, errors: log.errors };
+      },
+      [en.url, hi.url],
+    );
+    assert.equal(r.file, hi.transcript);
+    assert(wordErrorRate([en.transcript], [r.live]) < 20, r.live);
+    assert.deepEqual(r.errors, []);
+  },
+
+  async "reports microphone and engine problems"({ open, clip }) {
+    const page = await open({ isolated: true });
+    const { url, transcript } = clip("en", 0);
+    const r = await page.evaluate(async (url) => {
+      const recognizer = await asr.createRecognizer({ lang: "en" });
+      const log = watch(recognizer);
+      const refuse = (name) => {
+        navigator.mediaDevices.getUserMedia = () => Promise.reject(new DOMException("no", name));
+        return attempt(recognizer.start());
+      };
+      const denied = await refuse("NotAllowedError");
+      const missing = await refuse("NotFoundError");
+      const silent = await attempt(recognizer.start({ stream: new MediaStream() }));
+
+      const { stream, play } = await speaker();
+      const call = await phoneCall(stream);
+      await recognizer.start({ stream: call.stream });
+      await play(url);
+      call.hangUp();
+      while (recognizer.state !== "idle") await wait(0.05);
+      const lost = { errors: log.errors.splice(0), text: text(log) };
+
+      const microphone = (await speaker()).stream;
+      navigator.mediaDevices.getUserMedia = async () => microphone;
+      await recognizer.start();
+      asr.dispose();
+      await wait(0.1);
+      const disposed = {
+        errors: log.errors.splice(0),
+        state: recognizer.state,
+        microphone: microphone.getAudioTracks()[0].readyState,
+      };
+
+      const last = await speaker();
+      log.words.length = 0;
+      await recognizer.start({ stream: last.stream });
+      await last.play(url);
+      await recognizer.stop();
+      return { denied, missing, silent, lost, disposed, after: text(log) };
+    }, url);
+    assert.equal(r.denied.code, "microphone-denied");
+    assert.equal(r.missing.code, "microphone-unavailable");
+    assert.equal(r.silent.code, "microphone-unavailable");
+    assert.deepEqual(r.lost.errors, ["microphone-lost"]);
+    assert(wordErrorRate([transcript], [r.lost.text]) < 20, r.lost.text);
+    assert.deepEqual(r.disposed, { errors: ["engine-failed"], state: "idle", microphone: "ended" });
+    assert(wordErrorRate([transcript], [r.after]) < 20, r.after);
+  },
+
+  async "opens a real microphone"({ name, models, openPage, clip, origin }) {
+    if (name !== "chromium") return "skip";
+    const { url, transcript } = clip("en", 0);
+    const file = fileURLToPath(new URL(`../..${url}`, import.meta.url));
+    const browser = await playwright.chromium.launch({
+      args: [
+        "--use-fake-ui-for-media-stream",
+        "--use-fake-device-for-media-stream",
+        `--use-file-for-fake-audio-capture=${file}%noloop`,
+      ],
+    });
+    try {
+      const page = await openPage(await browser.newContext(), origin, models);
+      await prepare(page);
+      const r = await page.evaluate(async (url) => {
+        const bytes = await (await fetch(url)).arrayBuffer();
+        const { duration } = await new OfflineAudioContext(1, 1, 16000).decodeAudioData(bytes);
+        const recognizer = await asr.createRecognizer({ lang: "en" });
+        const log = watch(recognizer);
+        await recognizer.start();
+        await wait(duration + 1);
+        await recognizer.stop();
+        return { text: text(log), errors: log.errors };
+      }, url);
+      assert(wordErrorRate([transcript], [r.text]) < 25, r.text);
+      assert.deepEqual(r.errors, []);
+    } finally {
+      await browser.close();
+    }
+  },
+};

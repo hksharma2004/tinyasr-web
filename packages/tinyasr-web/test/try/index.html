@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>tinyasr-web microphone test</title>
+    <style>
+      body { font: 18px/1.5 system-ui, sans-serif; max-width: 42rem; margin: 0 auto; padding: 1rem; }
+      select, button { font: inherit; padding: 0.4rem 0.8rem; }
+      #partial { color: #777; }
+      #status { color: #555; font-size: 0.85rem; white-space: pre-line; }
+    </style>
+  </head>
+  <body>
+    <p>
+      <select id="lang" aria-label="Language"></select>
+      <button id="toggle">Start</button>
+    </p>
+    <p id="status" role="status"></p>
+    <p><span id="final"></span> <span id="partial"></span></p>
+    <script type="module">
+      import { createRecognizer, languages, wordsToText } from "/dist/index.js";
+
+      const $ = (id) => document.getElementById(id);
+      const names = new Intl.DisplayNames("en", { type: "language" });
+      const nameOf = (code) => {
+        try {
+          return names.of(code);
+        } catch {
+          return code;
+        }
+      };
+      for (const code of languages()) {
+        const english = code === "en";
+        $("lang").add(new Option(nameOf(code), code, english, english));
+      }
+
+      let recognizer = null;
+      let startedAt = 0;
+      let timer = 0;
+      const seen = { words: 0, turns: 0, slowest: 0, memory: "", problem: "" };
+
+      function report() {
+        const minutes = ((performance.now() - startedAt) / 60000).toFixed(1);
+        $("status").textContent =
+          `${minutes} min, ${seen.words} words, ${seen.turns} turns, ` +
+          `slowest sentence ${seen.slowest.toFixed(1)} s after its last word\n${seen.memory}${seen.problem}`;
+      }
+
+      async function measure() {
+        const { bytes } = await performance.measureUserAgentSpecificMemory();
+        seen.memory = `memory ${Math.round(bytes / 1048576)} MB\n`;
+      }
+      if (performance.measureUserAgentSpecificMemory) setInterval(() => measure().catch(() => {}), 20000);
+
+      async function start() {
+        recognizer = await createRecognizer({
+          lang: $("lang").value,
+          onProgress: (p) => ($("status").textContent = `Downloading: ${Math.round(p.progress * 100)}%`),
+        });
+        recognizer.on("partial", (words) => ($("partial").textContent = wordsToText(words)));
+        recognizer.on("final", (words) => {
+          $("final").append(` ${wordsToText(words)}`);
+          seen.words += words.length;
+          seen.slowest = Math.max(seen.slowest, (performance.now() - startedAt) / 1000 - words.at(-1).end);
+        });
+        recognizer.on("turnEnd", () => seen.turns++);
+        recognizer.on("error", (err) => (seen.problem = err.message));
+        recognizer.on("state", (state) => {
+          if (state === "idle") clearInterval(timer);
+          $("toggle").textContent = state === "idle" ? "Start" : "Stop";
+        });
+        await recognizer.start();
+        startedAt = performance.now();
+        Object.assign(seen, { words: 0, turns: 0, slowest: 0, problem: "" });
+        timer = setInterval(report, 1000);
+      }
+
+      $("toggle").onclick = async () => {
+        $("toggle").disabled = true;
+        try {
+          if (recognizer && recognizer.state !== "idle") await recognizer.stop();
+          else await start();
+        } catch (err) {
+          $("status").textContent = err.message;
+        }
+        $("toggle").disabled = false;
+      };
+    </script>
+  </body>
+</html>

@@ -1,0 +1,38 @@
+import { execFileSync } from "node:child_process";
+import { cpSync, mkdirSync, readFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
+import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
+
+const root = fileURLToPath(new URL("..", import.meta.url));
+process.chdir(root);
+rmSync("dist", { recursive: true, force: true });
+mkdirSync("dist/wasm", { recursive: true });
+
+for (const line of readFileSync("vendor/SHA256SUMS", "utf8").trim().split("\n")) {
+  const [sum, file] = line.split(/\s+/);
+  const bytes = readFileSync(`vendor/${file}`);
+  if (createHash("sha256").update(bytes).digest("hex") !== sum) throw new Error(`vendor/${file}: wrong checksum`);
+  cpSync(`vendor/${file}`, `dist/wasm/${file}`);
+}
+
+const common = { bundle: true, target: "es2022", legalComments: "none" };
+const inline = async (entry) => {
+  const r = await build({ ...common, entryPoints: [entry], format: "iife", minify: true, write: false });
+  return JSON.stringify(r.outputFiles[0].text);
+};
+const [worker, helper, capture] = await Promise.all(
+  ["src/worker.ts", "src/helper.ts", "src/capture.ts"].map(inline),
+);
+await Promise.all([
+  build({
+    ...common,
+    entryPoints: ["src/index.ts"],
+    format: "esm",
+    outfile: "dist/index.js",
+    sourcemap: true,
+    define: { __WORKER_SOURCE__: worker, __HELPER_SOURCE__: helper, __CAPTURE_SOURCE__: capture },
+  }),
+  (async () =>
+    execFileSync("npx", ["tsc", "--declaration", "--emitDeclarationOnly", "--stripInternal"], { stdio: "inherit" }))(),
+]);

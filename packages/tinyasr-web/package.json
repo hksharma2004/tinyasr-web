@@ -1,0 +1,56 @@
+{
+  "name": "tinyasr-web",
+  "version": "0.1.0",
+  "description": "On-device speech recognition for the web: TinyASR in a worker, with typed API, cached models and no server.",
+  "license": "Apache-2.0",
+  "homepage": "https://asr.harsh1.me",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hksharma2004/tinyasr-web.git",
+    "directory": "packages/tinyasr-web"
+  },
+  "keywords": [
+    "speech-recognition",
+    "speech-to-text",
+    "transcription",
+    "asr",
+    "webassembly",
+    "wasm",
+    "browser",
+    "offline",
+    "on-device",
+    "hindi",
+    "captions",
+    "microphone"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "types": "./dist/index.d.ts",
+  "files": [
+    "dist",
+    "NOTICE"
+  ],
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "npm run build && npm run typecheck && npm run test:unit && npm run test:live && npm run test:browser",
+    "test:unit": "vitest run",
+    "test:live": "node test/live/run.mjs",
+    "test:browser": "node test/browser/run.mjs",
+    "try": "npm run build && node test/try/serve.mjs",
+    "fixtures": "node scripts/fetch-fixtures.mjs",
+    "baseline": "node scripts/baseline.mjs hi && node scripts/baseline.mjs en"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

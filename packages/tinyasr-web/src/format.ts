@@ -1,0 +1,79 @@
+export interface Word {
+  text: string;
+  start: number;
+  end: number;
+  join?: boolean;
+}
+
+export function wordsToText(words: readonly Word[]): string {
+  let s = "";
+  for (const w of words) s += (s && !w.join && !s.endsWith("\n") ? " " : "") + w.text;
+  return s.trim();
+}
+
+interface Cue {
+  start: number;
+  end: number;
+  text: string;
+}
+
+const LINE = 42;
+const MAX_CHARS = LINE * 2;
+const MAX_SECONDS = 6;
+const PAUSE = 0.8;
+const SENTENCE_END = /[.?!…。？！।۔؟]["'”’»)]*$/;
+
+function cues(words: readonly Word[]): Cue[] {
+  const groups: Word[][] = [];
+  let g: Word[] = [];
+  const close = () => {
+    if (g.length) groups.push(g);
+    g = [];
+  };
+  for (const w of words) {
+    if (!w.text.trim()) {
+      close();
+      continue;
+    }
+    const first = g[0];
+    const prev = g.at(-1);
+    if (first && prev) {
+      const long = wordsToText([...g, w]).length > MAX_CHARS || w.end - first.start > MAX_SECONDS;
+      if (long || w.start - prev.end > PAUSE || (SENTENCE_END.test(prev.text) && !w.join)) close();
+    }
+    g.push(w);
+  }
+  close();
+  return groups.map((g, i) => {
+    const start = g[0]!.start;
+    const next = groups[i + 1]?.[0]?.start ?? Infinity;
+    const end = Math.max(start + 0.1, Math.min(next, Math.max(g.at(-1)!.end + 0.4, start + 1)));
+    return { start, end, text: wrap(wordsToText(g)) };
+  });
+}
+
+function wrap(text: string): string {
+  if (text.length <= LINE) return text;
+  let best = -1;
+  for (let i = text.indexOf(" "); i >= 0; i = text.indexOf(" ", i + 1)) {
+    if (best < 0 || Math.abs(i - text.length / 2) < Math.abs(best - text.length / 2)) best = i;
+  }
+  return best < 0 ? text : text.slice(0, best) + "\n" + text.slice(best + 1);
+}
+
+function clock(t: number, decimal: string): string {
+  const ms = Math.round(t * 1000);
+  const p = (n: number, w = 2) => String(n).padStart(w, "0");
+  return `${p(Math.floor(ms / 3600000))}:${p(Math.floor(ms / 60000) % 60)}:${p(Math.floor(ms / 1000) % 60)}${decimal}${p(ms % 1000, 3)}`;
+}
+
+export function wordsToSrt(words: readonly Word[]): string {
+  return cues(words)
+    .map((c, i) => `${i + 1}\n${clock(c.start, ",")} --> ${clock(c.end, ",")}\n${c.text}\n`)
+    .join("\n");
+}
+
+export function wordsToVtt(words: readonly Word[]): string {
+  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  return "WEBVTT\n\n" + cues(words).map((c) => `${clock(c.start, ".")} --> ${clock(c.end, ".")}\n${esc(c.text)}\n`).join("\n");
+}
