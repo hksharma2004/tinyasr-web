@@ -1,0 +1,53 @@
+<p align="center">
+  <a href="https://asr.harsh1.me"><img src="https://raw.githubusercontent.com/hksharma2004/tinyasr-web/main/site/public/logo.png" alt="tinyASR[web]" width="520"></a>
+</p>
+
+Speech to text that runs in the browser. No server, no API key, and audio never leaves the device.
+
+**[Try it at asr.harsh1.me](https://asr.harsh1.me)**
+
+```
+npm install tinyasr-web
+```
+
+## Live microphone
+
+```js
+import { createRecognizer, wordsToText } from "tinyasr-web";
+
+const mic = await createRecognizer({ lang: "hi" });
+
+mic.on("partial", (words) => console.log("draft:", wordsToText(words)));
+mic.on("final", (words) => console.log("final:", wordsToText(words)));
+mic.on("turnEnd", () => console.log("the speaker has finished"));
+
+await mic.start();
+await mic.stop();
+```
+
+Pass `mic.start({ stream })` to use a call or any other `MediaStream` instead of the microphone.
+
+## Audio or video file
+
+```js
+import { transcribe } from "tinyasr-web";
+
+const { text, words, srt, vtt } = await transcribe(file, { lang: "en" });
+```
+
+## Good to know
+
+- Each language is a download of about 35 MB, the first time only. The browser keeps it.
+- Every word has a start and end time. End times are approximate.
+- Hindi and English are tested. `languages()` lists the others, which I haven't checked.
+- It handles one language at a time, and doesn't label speakers or translate.
+- To use several processor threads, serve your page with these headers:
+
+```
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+## Credits
+
+Built on [TinyASR](https://github.com/dkaraush/tinyasr) by its authors, with their [models](https://huggingface.co/TelegramMessenger/TinyASR). This is an independent project. Apache 2.0.
