@@ -82,7 +82,10 @@ async function ready() {
 async function choose(code) {
   lang = code;
   $("lang").value = code;
-  for (const button of $("wall").querySelectorAll("button")) button.ariaPressed = String(button.value === code);
+  for (const button of $("wall").querySelectorAll("button")) {
+    button.ariaPressed = String(button.value === code);
+    if (button.value === code) button.scrollIntoView({ block: "nearest", inline: "center" });
+  }
   if (!words.length) $("text").lang = htmlLang(code);
   await ready();
 }
@@ -209,10 +212,7 @@ for (const l of all.filter((l) => !l.variant)) {
   button.textContent = l.own;
   button.lang = htmlLang(l.code);
   button.title = l.english;
-  button.onclick = () => {
-    choose(l.code);
-    if ($("tool").getBoundingClientRect().top < 0) $("tool").scrollIntoView();
-  };
+  button.onclick = () => choose(l.code);
   const item = document.createElement("li");
   item.append(button);
   $("wall").append(item);
@@ -249,6 +249,12 @@ $("exports").onclick = async ({ target }) => {
   if (kind !== "copy") return save(kind);
   await navigator.clipboard.writeText(wordsToText(words));
   say("Copied.");
+};
+
+$("copy").onclick = async () => {
+  await navigator.clipboard.writeText($("command").textContent);
+  $("copy").textContent = "Copied";
+  setTimeout(() => ($("copy").textContent = "Copy"), 1500);
 };
 
 const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages.map((l) => l.split("-")[0])];

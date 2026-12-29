@@ -18,7 +18,7 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <script type="module" src="/src/main.js"></script>
   </head>
-  <body>
+  <body class="one-screen">
     <header class="top">
       <a href="/"><img src="/logo.svg" width="2060" height="338" alt="tinyASR[web]" /></a>
       <nav>
@@ -29,7 +29,7 @@
 
     <main class="home">
       <div class="hero">
-        <div>
+        <div class="work">
           <h1>Speech to text in your browser</h1>
           <p class="lead">Talk, or add a recording. It's free, and your audio stays on this device.</p>
 
@@ -68,57 +68,12 @@
           <ul id="wall"></ul>
         </section>
       </div>
-
-      <section class="questions">
-        <h2>Questions</h2>
-        <details>
-          <summary>Does my audio get uploaded?</summary>
-          <p>
-            No. The speech model is downloaded to your browser and runs there. The download comes from Hugging Face, which
-            sees your IP address, as any website does. It never receives your audio or text.
-          </p>
-        </details>
-        <details>
-          <summary>Why is there a download the first time?</summary>
-          <p>
-            Each language has its own model, between 30 and 40 MB. Your browser keeps it, so the next visit starts right
-            away.
-          </p>
-        </details>
-        <details>
-          <summary>Can I use it without internet?</summary>
-          <p>Yes, once the language is downloaded. Keep this page open, because the page itself needs a connection to load.</p>
-        </details>
-        <details>
-          <summary>Which files work?</summary>
-          <p>
-            Anything your browser can play: usually MP3, M4A, WAV, MP4 and WebM. SRT and VTT are subtitle files, which video
-            players and editors can open.
-          </p>
-        </details>
-        <details>
-          <summary>How accurate is it?</summary>
-          <p>
-            In my tests it got about 7 words in 100 wrong in English and 11 in Hindi, on clear recordings. Noise, music and
-            people talking over each other make it worse. I haven't tested the other languages.
-            <a href="/docs/#accuracy">See the comparison</a>
-          </p>
-        </details>
-      </section>
-
-      <section class="developers">
-        <h2>Add it to your own app</h2>
-        <p>It's an open-source npm package. No API key, no server.</p>
-        <pre><code>npm install tinyasr-web</code></pre>
-        <p><a href="/docs/">Read the docs</a></p>
-      </section>
     </main>
 
-    <footer class="bottom">
-      <p>
-        Made by <a href="https://harsh1.me">Harsh</a> with <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>. An
-        independent project, not run by TinyASR's authors.
-      </p>
+    <footer class="install">
+      <span>Add it to your app</span>
+      <code id="command">npm install tinyasr-web</code>
+      <button id="copy">Copy</button>
     </footer>
   </body>
 </html>

@@ -32,6 +32,7 @@
             <li><a href="#files">Audio and video files</a></li>
             <li><a href="#react">React</a></li>
             <li><a href="#models">Models and storage</a></li>
+            <li><a href="#privacy">Privacy and offline use</a></li>
             <li><a href="#speed">Make it faster</a></li>
             <li><a href="#errors">Errors</a></li>
             <li><a href="#accuracy">Accuracy</a></li>
@@ -132,7 +133,8 @@ fileInput.onchange = async () =&gt; {
           <p>
             The first argument can be a <code>File</code> or <code>Blob</code>, a URL, an <code>ArrayBuffer</code>, an
             <code>AudioBuffer</code>, or a <code>Float32Array</code> of 16 kHz mono samples. The whole file is decoded in
-            memory, so split recordings of several hours.
+            memory, so split recordings of several hours. Any format the browser can play works, usually MP3, M4A, WAV, MP4
+            and WebM.
           </p>
           <h3>Options</h3>
           <div class="scroll">
@@ -247,6 +249,17 @@ configure({ modelBase: "/models/" });</code></pre></div>
             File names are in the <a href="#languages">language list</a>. Serve the files as they are, without a
             <code>Content-Encoding</code> header. If you use <code>paragraphs</code>, also copy
             <code>tinypar.tpar.gz</code>.
+          </p>
+        </section>
+
+        <section id="privacy" aria-labelledby="privacy-title">
+          <h2 id="privacy-title">Privacy and offline use</h2>
+          <p>
+            Audio and text stay in the browser. The only outside request is the model download from Hugging Face, which sees
+            the visitor's IP address, as any website does. Host the models yourself to avoid that.
+          </p>
+          <p>
+            Once a language is downloaded, transcription works without a connection for as long as the page stays open.
           </p>
         </section>
 
@@ -375,7 +388,11 @@ try {
     </div>
 
     <footer class="bottom">
-      <p>Something wrong or missing? <a href="https://github.com/hksharma2004/tinyasr-web/issues">Open an issue</a>.</p>
+      <p>
+        Something wrong or missing? <a href="https://github.com/hksharma2004/tinyasr-web/issues">Open an issue</a>. Made by
+        <a href="https://harsh1.me">Harsh</a> with <a href="https://github.com/dkaraush/tinyasr">TinyASR</a>, as an independent
+        project.
+      </p>
     </footer>
   </body>
 </html>

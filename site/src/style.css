@@ -108,20 +108,70 @@ h3 {
   padding: 0 1.25rem;
 }
 
-.home {
-  padding-top: clamp(1.5rem, 6vh, 3.5rem);
-}
-
-.home > section,
 .bottom p {
   max-width: 45rem;
+}
+
+.one-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  min-height: 32rem;
+}
+
+.one-screen .top,
+.home,
+.install {
+  width: 100%;
+}
+
+.home {
+  flex: 1;
+  min-height: 0;
+  padding-top: clamp(0.5rem, 4vh, 3rem);
 }
 
 .hero {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
   gap: clamp(2.5rem, 5vw, 4.5rem);
-  align-items: start;
+  height: 100%;
+}
+
+.work,
+.languages {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.install {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem 0.9rem;
+  max-width: 76rem;
+  margin: 0 auto;
+  padding: 1rem 1.25rem 1.25rem;
+}
+
+.install span {
+  color: var(--soft);
+}
+
+.install code {
+  padding: 0.35rem 0.7rem;
+  font-size: 0.9rem;
+  background: var(--panel);
+  border-radius: 0.4rem;
+}
+
+.install button {
+  min-height: 2.25rem;
+  padding: 0 0.8rem;
+  font-size: 0.9rem;
 }
 
 .languages > p {
@@ -133,14 +183,17 @@ h3 {
   display: flex;
   flex-wrap: wrap;
   gap: 0 1.15rem;
-  margin-top: 0.9rem;
+  min-height: 0;
+  margin: 0.7rem -0.4rem 0;
+  padding: 0.2rem 0.4rem;
+  overflow: auto;
   list-style: none;
 }
 
 #wall button {
-  min-height: 2.3rem;
+  min-height: clamp(1.7rem, 4.35vh, 2.6rem);
   padding: 0;
-  font-size: 1.2rem;
+  font-size: clamp(1rem, 2.45vh, 1.35rem);
   font-weight: 450;
   border: 0;
   border-radius: 0.2rem;
@@ -164,7 +217,11 @@ h3 {
 }
 
 .tool {
-  margin-top: 1.75rem;
+  display: flex;
+  flex: 0 1 34rem;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: clamp(1rem, 3vh, 1.75rem);
   border: 1px solid var(--line);
   border-radius: 0.75rem;
 }
@@ -244,8 +301,8 @@ select {
 }
 
 .sheet {
-  min-height: 13rem;
-  max-height: 55vh;
+  flex: 1;
+  min-height: 5rem;
   padding: 1.1rem 1rem;
   overflow: auto;
   font-size: 1.2rem;
@@ -306,34 +363,6 @@ progress::-moz-progress-bar {
   min-height: 1.6rem;
   margin-top: 0.75rem;
   color: var(--soft);
-}
-
-.questions,
-.developers {
-  margin-top: 3rem;
-}
-
-.questions details {
-  border-bottom: 1px solid var(--line);
-}
-
-.questions h2 {
-  margin-bottom: 0.5rem;
-}
-
-summary {
-  padding: 0.75rem 0;
-  font-weight: 500;
-  cursor: pointer;
-}
-
-details p {
-  padding: 0 0 1rem 1.1rem;
-  color: var(--soft);
-}
-
-.developers p {
-  margin-top: 0.4rem;
 }
 
 pre {
@@ -492,8 +521,35 @@ th code {
 }
 
 @media (max-width: 60rem) {
+  .one-screen {
+    min-height: 34.5rem;
+  }
+
   .hero {
     grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 0.5rem;
+  }
+
+  .tool {
+    flex: 1;
+  }
+
+  .languages h2,
+  .languages p {
+    display: none;
+  }
+
+  #wall {
+    flex-wrap: nowrap;
+    margin: 0 -1.25rem;
+    padding: 0.2rem 1.25rem;
+  }
+
+  #wall button {
+    min-height: 2.75rem;
+    font-size: 1.1rem;
+    white-space: nowrap;
   }
 }
 
@@ -534,8 +590,50 @@ th code {
     padding: 3rem 1rem 0.9rem;
   }
 
+  .top {
+    padding-block: 0.8rem;
+  }
+
   .top img {
     width: 8rem;
+  }
+
+  .one-screen h1 {
+    font-size: min(1.45rem, 6.1vw);
+  }
+
+  .one-screen .lead {
+    margin-top: 0.3rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .bar label {
+    position: absolute;
+    clip-path: inset(50%);
+  }
+
+  .bar select {
+    width: 100%;
+  }
+
+  .sheet {
+    padding: 0.8rem 1rem;
+    font-size: 1.1rem;
+  }
+
+  .status {
+    margin-top: 0.5rem;
+    font-size: 0.95rem;
+    line-height: 1.45;
+  }
+
+  .install {
+    padding-block: 0.4rem 0.9rem;
+  }
+
+  .install span {
+    display: none;
   }
 
   .bar > button {
@@ -548,5 +646,27 @@ th code {
     width: 100%;
     margin: 0;
     justify-content: space-between;
+  }
+}
+
+@media (max-width: 60rem) and (max-height: 42rem) {
+  .one-screen .lead {
+    display: none;
+  }
+
+  .home {
+    padding-top: 0;
+  }
+
+  .tool {
+    margin-top: 0.7rem;
+  }
+
+  .sheet {
+    min-height: 4rem;
+  }
+
+  .bar {
+    padding-block: 0.5rem;
   }
 }
