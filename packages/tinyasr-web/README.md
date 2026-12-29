@@ -4,7 +4,7 @@
 
 Speech to text that runs in the browser. No server, no API key, and audio never leaves the device.
 
-**[Try it at asr.harsh1.me](https://asr.harsh1.me)**
+**[Try it](https://asr.harsh1.me)** or **[read the docs](https://asr.harsh1.me/docs/)**
 
 ```
 npm install tinyasr-web

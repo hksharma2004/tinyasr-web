@@ -1,4 +1,6 @@
-import { languages } from "tinyasr-web";
+import { PACKS } from "../../packages/tinyasr-web/src/manifest.ts";
+
+const TESTED = new Set(["en", "hi"]);
 
 const english = {
   "ar-Gulf": "Arabic (Gulf)",
@@ -97,17 +99,19 @@ const own = {
 };
 
 const englishNames = new Intl.DisplayNames("en", { type: "language" });
-const VARIANT = /^(ar-|hi-|mr-|ja-|uz-Latin-|uz-Cyrl)/;
 
-export const all = languages()
-  .map((code) => ({
+export const all = PACKS.flatMap((pack) =>
+  pack.langs.map((code) => ({
     code,
     english: english[code] ?? englishNames.of(code),
     own: own[code] ?? own[code.split("-")[0]],
-    variant: VARIANT.test(code),
-  }))
-  .sort((a, b) => a.english.localeCompare(b.english));
+    file: pack.file,
+    megabytes: Math.round(pack.bytes / 1e6),
+    tested: TESTED.has(code),
+  })),
+).sort((a, b) => a.english.localeCompare(b.english));
 
 export const find = (code) => all.find((l) => l.code === code);
 
-export const htmlLang = (code) => ({ sr_latn: "sr-Latn", "no-Bokmål": "nb", "no-Nynorsk": "nn" })[code] ?? code.split("-")[0];
+const TAGS = { sr_latn: "sr-Latn", "no-Bokmål": "nb", "no-Nynorsk": "nn" };
+export const htmlLang = (code) => TAGS[code] ?? code.split("-")[0];

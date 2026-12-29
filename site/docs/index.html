@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Docs: tinyASR[web]</title>
+    <meta name="description" content="How to add speech to text to a web app with tinyasr-web: live microphone, files, subtitles, React, self-hosting and errors." />
+    <meta property="og:site_name" content="tinyASR[web]" />
+    <meta property="og:title" content="tinyASR[web] docs" />
+    <meta property="og:image" content="https://asr.harsh1.me/share.png" />
+    <link rel="canonical" href="https://asr.harsh1.me/docs/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script type="module" src="/src/docs.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a href="/"><img src="/logo.svg" width="2060" height="338" alt="tinyASR[web]" /></a>
+      <nav>
+        <a href="/docs/" aria-current="page">Docs</a>
+        <a href="https://github.com/hksharma2004/tinyasr-web">GitHub</a>
+      </nav>
+    </header>
+
+    <div class="docs">
+      <nav class="contents" aria-label="On this page">
+        <details id="contents" open>
+          <summary>On this page</summary>
+          <ul>
+            <li><a href="#start">Get started</a></li>
+            <li><a href="#live">Live microphone</a></li>
+            <li><a href="#files">Audio and video files</a></li>
+            <li><a href="#react">React</a></li>
+            <li><a href="#models">Models and storage</a></li>
+            <li><a href="#speed">Make it faster</a></li>
+            <li><a href="#errors">Errors</a></li>
+            <li><a href="#accuracy">Accuracy</a></li>
+            <li><a href="#limits">Limits</a></li>
+            <li><a href="#languages">Languages</a></li>
+          </ul>
+        </details>
+      </nav>
+
+      <main>
+        <h1>Docs</h1>
+        <p class="lead">Add speech to text to your web app.</p>
+
+        <section id="start" aria-labelledby="start-title">
+          <h2 id="start-title">Get started</h2>
+          <p>tinyasr-web turns speech into text inside the browser. There is no API key and nothing to run on a server.</p>
+          <div class="sample"><pre><code data-name="install">npm install tinyasr-web</code></pre></div>
+          <p>Then transcribe a file:</p>
+          <div class="sample"><pre><code data-name="first">import { transcribe } from "tinyasr-web";
+
+const { text } = await transcribe("/interview.mp3", { lang: "en" });
+console.log(text);</code></pre></div>
+          <p>
+            The first call downloads the language, about 35 MB. The browser keeps it, so later calls start quickly. TypeScript
+            types are included.
+          </p>
+        </section>
+
+        <section id="live" aria-labelledby="live-title">
+          <h2 id="live-title">Live microphone</h2>
+          <p>Create a recognizer once, then start and stop it as often as you like.</p>
+          <div class="sample"><pre><code data-name="live">import { createRecognizer, wordsToText } from "tinyasr-web";
+
+const mic = await createRecognizer({ lang: "en" });
+
+mic.on("partial", (words) =&gt; {
+  draft.textContent = wordsToText(words);
+});
+mic.on("final", (words) =&gt; {
+  transcript.append(wordsToText(words) + " ");
+});
+mic.on("error", (error) =&gt; {
+  message.textContent = error.message;
+});
+
+startButton.onclick = () =&gt; mic.start();
+stopButton.onclick = () =&gt; mic.stop();</code></pre></div>
+          <p>
+            Call <code>start()</code> from a click. Browsers may block the microphone or audio otherwise.
+            <code>stop()</code> waits for the last words before it finishes.
+          </p>
+          <h3>Events</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Event</th><th scope="col">You get</th><th scope="col">When</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>partial</code></th><td>words</td><td>The current draft changed. Replace the old draft with this one. It can be empty.</td></tr>
+                <tr><th scope="row"><code>final</code></th><td>words</td><td>These words are settled. Add them to your text.</td></tr>
+                <tr><th scope="row"><code>turnEnd</code></th><td><code>{ at, probability }</code></td><td>The speaker seems to have finished. <code>at</code> is in seconds since start.</td></tr>
+                <tr><th scope="row"><code>state</code></th><td>a string</td><td><code>idle</code>, <code>starting</code>, <code>listening</code> or <code>stopping</code>.</td></tr>
+                <tr><th scope="row"><code>error</code></th><td>an error</td><td>Something stopped it while listening. Text you already received stays valid.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Each word is <code>{ id, text, start, end }</code>. A word keeps its <code>id</code> while its text settles, which
+            makes a good key for a list. <code>on()</code> returns a function that removes the listener.
+          </p>
+          <h3>Another audio source</h3>
+          <p>Pass any <code>MediaStream</code> with sound: a call, a video element or a shared tab.</p>
+          <div class="sample"><pre><code data-name="stream">const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+await mic.start({ stream });</code></pre></div>
+          <h3>Noisy rooms</h3>
+          <p>
+            The browser's own sound processing is off by default. Turn it on for a speakerphone, or when your page also plays
+            sound.
+          </p>
+          <div class="sample"><pre><code data-name="noise">await mic.start({
+  microphone: { echoCancellation: true, noiseSuppression: true },
+});</code></pre></div>
+        </section>
+
+        <section id="files" aria-labelledby="files-title">
+          <h2 id="files-title">Audio and video files</h2>
+          <div class="sample"><pre><code data-name="file">import { transcribe } from "tinyasr-web";
+
+fileInput.onchange = async () =&gt; {
+  const result = await transcribe(fileInput.files[0], {
+    lang: "en",
+    onProgress: ({ phase, progress }) =&gt; {
+      status.textContent = `${phase}: ${Math.round(progress * 100)}%`;
+    },
+  });
+  output.textContent = result.text;
+};</code></pre></div>
+          <p>
+            The first argument can be a <code>File</code> or <code>Blob</code>, a URL, an <code>ArrayBuffer</code>, an
+            <code>AudioBuffer</code>, or a <code>Float32Array</code> of 16 kHz mono samples. The whole file is decoded in
+            memory, so split recordings of several hours.
+          </p>
+          <h3>Options</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Option</th><th scope="col">What it does</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>lang</code></th><td>Language code. Required.</td></tr>
+                <tr><th scope="row"><code>onProgress</code></th><td>Called with <code>{ phase, progress }</code>. The phase is <code>download</code> or <code>transcribe</code>, and progress goes from 0 to 1.</td></tr>
+                <tr><th scope="row"><code>onWords</code></th><td>Called with each new group of words, so you can show text before the file is done.</td></tr>
+                <tr><th scope="row"><code>paragraphs</code></th><td>Set to <code>true</code> to split long text into paragraphs. Off by default.</td></tr>
+                <tr><th scope="row"><code>signal</code></th><td>An <code>AbortSignal</code> to cancel.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Result</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Field</th><th scope="col">What it is</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>text</code></th><td>The whole transcript.</td></tr>
+                <tr><th scope="row"><code>words</code></th><td>A list of <code>{ text, start, end }</code>, in seconds. End times are approximate.</td></tr>
+                <tr><th scope="row"><code>srt</code>, <code>vtt</code></th><td>Ready-made subtitle files, as strings.</td></tr>
+                <tr><th scope="row"><code>duration</code></th><td>Length of the audio, in seconds.</td></tr>
+                <tr><th scope="row"><code>elapsed</code></th><td>Seconds the transcription took, without the download.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Cancel</h3>
+          <div class="sample"><pre><code data-name="cancel">const controller = new AbortController();
+cancelButton.onclick = () =&gt; controller.abort();
+
+try {
+  await transcribe(file, { lang: "en", signal: controller.signal });
+} catch (error) {
+  if (error.name !== "AbortError") throw error;
+}</code></pre></div>
+        </section>
+
+        <section id="react" aria-labelledby="react-title">
+          <h2 id="react-title">React</h2>
+          <p>A complete dictation button:</p>
+          <div class="sample"><pre><code data-name="react">import { useEffect, useRef, useState } from "react";
+import { createRecognizer, wordsToText } from "tinyasr-web";
+
+export function Dictation() {
+  const mic = useRef(null);
+  const [state, setState] = useState("idle");
+  const [text, setText] = useState("");
+  const [draft, setDraft] = useState("");
+
+  useEffect(() =&gt; () =&gt; mic.current?.stop(), []);
+
+  async function toggle() {
+    if (state === "listening") return mic.current.stop();
+    setState("starting");
+    try {
+      if (!mic.current) {
+        mic.current = await createRecognizer({ lang: "en" });
+        mic.current.on("state", setState);
+        mic.current.on("partial", (words) =&gt; setDraft(wordsToText(words)));
+        mic.current.on("final", (words) =&gt; setText((text) =&gt; `${text} ${wordsToText(words)}`));
+      }
+      await mic.current.start();
+    } catch (error) {
+      setState("idle");
+      alert(error.message);
+    }
+  }
+
+  return (
+    &lt;&gt;
+      &lt;button onClick={toggle} disabled={state === "starting" || state === "stopping"}&gt;
+        {state === "listening" ? "Stop" : "Start"}
+      &lt;/button&gt;
+      &lt;p&gt;
+        {text} &lt;span style={{ color: "gray" }}&gt;{draft}&lt;/span&gt;
+      &lt;/p&gt;
+    &lt;/&gt;
+  );
+}</code></pre></div>
+        </section>
+
+        <section id="models" aria-labelledby="models-title">
+          <h2 id="models-title">Models and storage</h2>
+          <p>Models download when they are first needed. Download one earlier to avoid the wait:</p>
+          <div class="sample"><pre><code data-name="preload">import { clearCache, isDownloaded, preload } from "tinyasr-web";
+
+if (!(await isDownloaded("en"))) {
+  await preload("en", {
+    onProgress: ({ progress }) =&gt; console.log(progress),
+  });
+}
+
+await clearCache();</code></pre></div>
+          <p>If a download is interrupted, the next one continues from where it stopped.</p>
+          <h3>Host the models yourself</h3>
+          <p>
+            By default they come from Hugging Face. To serve them from your own site, copy the language file and the voice
+            detector:
+          </p>
+          <div class="sample"><pre><code data-name="host">curl -LO --output-dir public/models --create-dirs https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/en-ru-uk.tzf.gz
+curl -LO --output-dir public/models https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/silero_vad.onnx.gz</code></pre></div>
+          <p>Then set the folder before you call anything else:</p>
+          <div class="sample"><pre><code data-name="configure">import { configure } from "tinyasr-web";
+
+configure({ modelBase: "/models/" });</code></pre></div>
+          <p>
+            File names are in the <a href="#languages">language list</a>. Serve the files as they are, without a
+            <code>Content-Encoding</code> header. If you use <code>paragraphs</code>, also copy
+            <code>tinypar.tpar.gz</code>.
+          </p>
+        </section>
+
+        <section id="speed" aria-labelledby="speed-title">
+          <h2 id="speed-title">Make it faster</h2>
+          <p>
+            It works on any page with one processor thread. If your page sends these two headers, it uses up to four:
+          </p>
+          <div class="sample"><pre><code data-name="headers">Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp</code></pre></div>
+          <p>
+            They also block images, scripts and frames from other sites that don't allow embedding, so check your page after
+            adding them.
+          </p>
+          <h3>Vite, while developing</h3>
+          <div class="sample"><pre><code data-name="vite">export default {
+  server: {
+    headers: {
+      "Cross-Origin-Opener-Policy": "same-origin",
+      "Cross-Origin-Embedder-Policy": "require-corp",
+    },
+  },
+};</code></pre></div>
+          <h3>Vercel</h3>
+          <div class="sample"><pre><code data-name="vercel">{
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        { "key": "Cross-Origin-Opener-Policy", "value": "same-origin" },
+        { "key": "Cross-Origin-Embedder-Policy", "value": "require-corp" }
+      ]
+    }
+  ]
+}</code></pre></div>
+        </section>
+
+        <section id="errors" aria-labelledby="errors-title">
+          <h2 id="errors-title">Errors</h2>
+          <p>Errors from the package have a <code>code</code> you can check.</p>
+          <div class="sample"><pre><code data-name="errors">import { TinyAsrError } from "tinyasr-web";
+
+try {
+  await mic.start();
+} catch (error) {
+  if (error instanceof TinyAsrError &amp;&amp; error.code === "microphone-denied") {
+    message.textContent = "Please allow the microphone.";
+  }
+}</code></pre></div>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Code</th><th scope="col">What happened</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>microphone-denied</code></th><td>The user or browser blocked the microphone.</td></tr>
+                <tr><th scope="row"><code>microphone-unavailable</code></th><td>There is no microphone, the stream has no audio, or the page isn't on HTTPS or localhost.</td></tr>
+                <tr><th scope="row"><code>microphone-lost</code></th><td>The microphone was unplugged or turned off while listening. Arrives as an <code>error</code> event.</td></tr>
+                <tr><th scope="row"><code>unsupported-language</code></th><td>There is no model for that language code.</td></tr>
+                <tr><th scope="row"><code>decode-failed</code></th><td>The browser can't read the file, or it has no audio.</td></tr>
+                <tr><th scope="row"><code>download-failed</code></th><td>A model, engine or audio file couldn't be downloaded.</td></tr>
+                <tr><th scope="row"><code>checksum-mismatch</code></th><td>A downloaded model is damaged or is a different version.</td></tr>
+                <tr><th scope="row"><code>engine-failed</code></th><td>The recognizer crashed or was disposed. The next call starts a new one.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section id="accuracy" aria-labelledby="accuracy-title">
+          <h2 id="accuracy-title">Accuracy</h2>
+          <p>
+            Words wrong per 100, on the FLEURS test recordings. Lower is better. It can pass 100 when a model adds words nobody
+            said.
+          </p>
+          <div class="scroll">
+            <table class="numbers">
+              <thead>
+                <tr><th scope="col">Language</th><th scope="col">TinyASR<br />34 MB</th><th scope="col">Whisper Base<br />148 MB</th><th scope="col">Whisper Large v3<br />3.1 GB</th><th scope="col">Google Chirp 3<br />cloud</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Hindi</th><td>10.4</td><td>102</td><td>27.5</td><td>8.4</td></tr>
+                <tr><th scope="row">Bengali</th><td>14.5</td><td>151</td><td>75.3</td><td>12.8</td></tr>
+                <tr><th scope="row">Tamil</th><td>25.0</td><td>100</td><td>47.0</td><td>22.9</td></tr>
+                <tr><th scope="row">Marathi</th><td>18.2</td><td>126</td><td>76.2</td><td>14.5</td></tr>
+                <tr><th scope="row">Arabic</th><td>5.0</td><td>48.3</td><td>9.3</td><td>3.9</td></tr>
+                <tr><th scope="row">English</th><td>7.8</td><td>11.7</td><td>4.1</td><td>3.4</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            From the <a href="https://dkaraush.github.io/tinyasr/benchmark.html">TinyASR author's benchmark</a>. I ran 40 clips
+            per language through this package and got 10.8 for Hindi and 6.8 for English.
+          </p>
+        </section>
+
+        <section id="limits" aria-labelledby="limits-title">
+          <h2 id="limits-title">Limits</h2>
+          <ul>
+            <li>One language at a time. It doesn't detect the language or follow a switch mid-sentence.</li>
+            <li>It doesn't label speakers, translate, or say how sure it is of a word.</li>
+            <li>For English, Whisper Large and the cloud services make fewer mistakes.</li>
+            <li>On very slow devices live text can fall behind. Files still work.</li>
+            <li>Tested in Chromium, Firefox and WebKit on a Mac. Not yet tested on phones.</li>
+          </ul>
+        </section>
+
+        <section id="languages" aria-labelledby="languages-title">
+          <h2 id="languages-title">Languages</h2>
+          <p>
+            Hindi and English are tested. The others come from the same model family, but I haven't checked them. Regional
+            codes such as <code>en-IN</code> work too.
+          </p>
+          <input id="search" class="search" type="search" placeholder="Find a language" aria-label="Find a language" />
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Language</th><th scope="col">Code</th><th scope="col">Model file</th><th scope="col">Size</th></tr>
+              </thead>
+              <tbody id="languages-list"></tbody>
+            </table>
+          </div>
+          <p id="none" hidden>No language matches that.</p>
+        </section>
+
+      </main>
+    </div>
+
+    <footer class="bottom">
+      <p>Something wrong or missing? <a href="https://github.com/hksharma2004/tinyasr-web/issues">Open an issue</a>.</p>
+    </footer>
+  </body>
+</html>

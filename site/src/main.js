@@ -1,10 +1,8 @@
 import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wordsToVtt } from "tinyasr-web";
 import { all, find, htmlLang } from "./names.js";
-import { samples } from "./samples.js";
 import "./style.css";
 
 const $ = (id) => document.getElementById(id);
-const RTL = new Set(["ar", "fa", "he", "ur", "ku-Sorani"]);
 
 let lang = "en";
 let mode = "idle";
@@ -14,16 +12,24 @@ let offset = 0;
 let recognizer = null;
 let recognizerLang = null;
 let cancel = null;
+let timer = 0;
 
 const MESSAGES = {
-  "microphone-denied": "Your browser is blocking the microphone. Allow it in the address bar, then press Start talking.",
+  "microphone-denied": "Your browser is blocking the microphone. Allow it in the address bar, then try again.",
   "microphone-unavailable": "No microphone found. Plug one in, or choose a file.",
   "microphone-lost": "The microphone was disconnected. Your text is still here.",
   "decode-failed": "This browser can't read that file. Try an MP3, M4A or WAV.",
   "download-failed": "The language download stopped. Check your connection and try again; it continues from where it stopped.",
 };
 const explain = (err) => MESSAGES[err.code] ?? err.message;
-const say = (text) => ($("status").textContent = text);
+const say = (text) => {
+  $("status").ariaLive = "polite";
+  $("status").textContent = text;
+};
+const showProgress = (value) => {
+  $("progress").hidden = value === null;
+  $("progress").value = value ?? 0;
+};
 
 function setMode(next) {
   mode = next;
@@ -34,14 +40,14 @@ function setMode(next) {
   $("open").textContent = next === "file" ? "Cancel" : "Choose a file";
   $("open").disabled = next !== "idle" && next !== "file";
   $("lang").disabled = next !== "idle";
-  for (const button of $("wall").querySelectorAll("button")) button.disabled = next !== "idle";
+  if (next === "idle") showProgress(null);
+  if (next !== "listening") clearInterval(timer);
   $("exports").hidden = !words.length || next === "listening" || next === "stopping";
 }
 
 function showText(visible) {
   $("text").hidden = !visible;
-  $("own").hidden = visible;
-  fit();
+  $("empty").hidden = visible;
 }
 
 function clear() {
@@ -67,45 +73,39 @@ function addFinal(piece) {
 }
 
 async function ready() {
-  if (!(await isDownloaded(lang).catch(() => false))) {
-    return say(`${find(lang).english} is a download of about 35 MB, the first time only.`);
-  }
-  say(`${find(lang).english} is saved on this device.`);
-}
-
-function fit() {
-  const name = $("own");
-  if (name.hidden) return;
-  name.style.fontSize = "100px";
-  const room = $("sheet").clientWidth / name.offsetWidth;
-  const height = Math.min(innerHeight * 0.42, 340);
-  name.style.fontSize = `${Math.min(height, room * 98)}px`;
+  const { english, megabytes, tested } = find(lang);
+  const saved = await isDownloaded(lang).catch(() => false);
+  const size = saved ? `${english} is ready on this device.` : `${english} needs a ${megabytes} MB download, the first time only.`;
+  say(tested ? size : `${size} I haven't tested this language yet.`);
 }
 
 async function choose(code) {
   lang = code;
-  const { own } = find(code);
   $("lang").value = code;
-  $("own").textContent = own;
-  $("own").lang = $("text").lang = htmlLang(code);
-  $("own").dir = RTL.has(code) || code.startsWith("ar-") ? "rtl" : "ltr";
-  fit();
-  for (const button of $("wall").querySelectorAll("button")) button.ariaPressed = String(button.value === code);
-  for (const block of document.querySelectorAll("[data-sample]")) {
-    block.textContent = samples[block.dataset.sample](code);
-  }
+  if (!words.length) $("text").lang = htmlLang(code);
   await ready();
 }
 
-const downloading = ({ phase, progress }) => {
-  if (phase === "download" && progress < 1) {
-    say(`Downloading ${find(lang).english}: ${Math.round(progress * 100)}%. You only wait for this once.`);
-  } else if (phase === "download") {
-    say("Getting ready.");
-  } else {
-    say(`Writing down your file: ${Math.round(progress * 100)}%`);
+const track = ({ phase, progress }) => {
+  if (phase === "download" && progress === 1) {
+    showProgress(null);
+    return say("Getting ready.");
   }
+  showProgress(progress);
+  const percent = `${Math.round(progress * 100)}%`;
+  say(phase === "download" ? `Downloading ${find(lang).english}: ${percent}` : `Transcribing: ${percent}`);
 };
+
+function countTime() {
+  const started = Date.now();
+  $("status").ariaLive = "off";
+  const show = () => {
+    const seconds = Math.floor((Date.now() - started) / 1000);
+    $("status").textContent = `Listening, ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+  };
+  show();
+  timer = setInterval(show, 1000);
+}
 
 async function listen() {
   if (source !== "microphone") clear();
@@ -116,7 +116,7 @@ async function listen() {
   try {
     say("Getting ready.");
     if (recognizerLang !== lang) {
-      recognizer = await createRecognizer({ lang, onProgress: downloading });
+      recognizer = await createRecognizer({ lang, onProgress: track });
       recognizerLang = lang;
       recognizer.on("partial", (piece) => {
         $("pencil").textContent = wordsToText(piece);
@@ -137,7 +137,7 @@ async function listen() {
     say("Allow the microphone if your browser asks.");
     await recognizer.start();
     setMode("listening");
-    say("Listening. You can turn off your internet now and it will keep writing.");
+    countTime();
   } catch (err) {
     setMode("idle");
     say(explain(err));
@@ -147,6 +147,7 @@ async function listen() {
 async function read(file) {
   clear();
   source = "file";
+  $("text").lang = htmlLang(lang);
   cancel = new AbortController();
   setMode("file");
   say("Opening your file.");
@@ -154,13 +155,12 @@ async function read(file) {
     const result = await transcribe(file, {
       lang,
       signal: cancel.signal,
-      onProgress: downloading,
+      onProgress: track,
       onWords: addFinal,
     });
-    const speed = Math.round(result.duration / result.elapsed);
     say(
       words.length
-        ? `Done: ${clock(result.duration)} of audio in ${clock(result.elapsed)}, ${speed} times faster than playing it.`
+        ? `Done. ${clock(result.duration)} of audio took ${clock(result.elapsed)}.`
         : `No ${find(lang).english} speech found in that file. Is it in another language?`,
     );
   } catch (err) {
@@ -190,27 +190,19 @@ function save(kind) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-for (const l of all) $("lang").add(new Option(l.english === l.own ? l.english : `${l.english}, ${l.own}`, l.code));
-for (const l of all.filter((l) => !l.variant)) {
-  const item = document.createElement("li");
-  const button = document.createElement("button");
-  button.value = l.code;
-  button.textContent = l.own;
-  button.lang = htmlLang(l.code);
-  button.title = l.english;
-  button.onclick = () => {
-    clear();
-    choose(l.code);
-    scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
-  };
-  item.append(button);
-  $("wall").append(item);
+for (const [label, tested] of [
+  ["Tested", true],
+  ["Not tested yet", false],
+]) {
+  const group = document.createElement("optgroup");
+  group.label = label;
+  for (const l of all.filter((l) => l.tested === tested)) {
+    group.append(new Option(l.english === l.own ? l.english : `${l.english} (${l.own})`, l.code));
+  }
+  $("lang").append(group);
 }
 
-$("lang").onchange = () => {
-  clear();
-  choose($("lang").value);
-};
+$("lang").onchange = () => choose($("lang").value);
 $("talk").onclick = () => (mode === "listening" ? recognizer.stop() : listen());
 $("open").onclick = () => (mode === "file" ? cancel.abort() : $("file").click());
 $("file").onchange = () => {
@@ -218,9 +210,16 @@ $("file").onchange = () => {
   $("file").value = "";
   if (file) read(file);
 };
-$("sheet").ondragover = (event) => event.preventDefault();
-$("sheet").ondrop = (event) => {
+$("tool").ondragover = (event) => {
   event.preventDefault();
+  $("tool").classList.toggle("drop", mode === "idle");
+};
+$("tool").ondragleave = (event) => {
+  if (!$("tool").contains(event.relatedTarget)) $("tool").classList.remove("drop");
+};
+$("tool").ondrop = (event) => {
+  event.preventDefault();
+  $("tool").classList.remove("drop");
   const [file] = event.dataTransfer.files;
   if (file && mode === "idle") read(file);
 };
@@ -235,9 +234,6 @@ $("exports").onclick = async ({ target }) => {
   await navigator.clipboard.writeText(wordsToText(words));
   say("Copied.");
 };
-
-addEventListener("resize", fit);
-document.fonts.addEventListener("loadingdone", fit);
 
 const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages.map((l) => l.split("-")[0])];
 setMode("idle");
