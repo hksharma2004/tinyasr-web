@@ -194,16 +194,8 @@ function save(kind) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-for (const [label, tested] of [
-  ["Tested", true],
-  ["Not tested yet", false],
-]) {
-  const group = document.createElement("optgroup");
-  group.label = label;
-  for (const l of all.filter((l) => l.tested === tested)) {
-    group.append(new Option(l.english === l.own ? l.english : `${l.english} (${l.own})`, l.code));
-  }
-  $("lang").append(group);
+for (const l of all) {
+  $("lang").append(new Option(l.english === l.own ? l.english : `${l.english} (${l.own})`, l.code));
 }
 
 for (const l of all.filter((l) => !l.variant)) {
