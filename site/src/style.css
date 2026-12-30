@@ -92,7 +92,7 @@ h3 {
 }
 
 .top nav a {
-  padding-block: 0.4rem;
+  padding-block: 0.6rem;
   text-decoration: none;
 }
 
@@ -261,7 +261,10 @@ select {
   flex: 0 1 auto;
   min-width: 0;
   max-width: 100%;
-  padding: 0 0.6rem;
+  padding: 0 2.6rem 0 1rem;
+  text-overflow: ellipsis;
+  appearance: none;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 8' fill='none' stroke='%231a1a1a' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.75 6 6.25l4.5-4.5'/%3E%3C/svg%3E") no-repeat right 1rem center / 0.75rem;
 }
 
 :is(button, select):hover:not(:disabled) {
@@ -360,6 +363,7 @@ progress::-moz-progress-bar {
 }
 
 .status {
+  text-wrap: pretty;
   min-height: 1.6rem;
   margin-top: 0.75rem;
   color: var(--soft);
@@ -542,12 +546,16 @@ th code {
 
   #wall {
     flex-wrap: nowrap;
+    gap: 0.4rem;
+    scrollbar-width: none;
     margin: 0 -1.25rem;
     padding: 0.2rem 1.25rem;
   }
 
   #wall button {
+    min-width: 2.75rem;
     min-height: 2.75rem;
+    padding: 0 0.5rem;
     font-size: 1.1rem;
     white-space: nowrap;
   }
@@ -563,13 +571,22 @@ th code {
     position: static;
     max-height: none;
     margin-bottom: 2rem;
-    padding: 0.4rem 1rem;
+    padding: 0 1rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;
   }
 
+  .contents summary {
+    padding-block: 0.7rem;
+    cursor: pointer;
+  }
+
   .contents ul {
     padding-bottom: 0.5rem;
+  }
+
+  .contents a {
+    padding-block: 0.6rem;
   }
 }
 
@@ -587,11 +604,21 @@ th code {
 
 @media (max-width: 34rem) {
   .sample pre {
-    padding: 3rem 1rem 0.9rem;
+    padding: 3.4rem 1rem 1rem;
+  }
+
+  .sample button {
+    min-height: 2.5rem;
+    padding: 0 0.9rem;
+    font-size: 0.875rem;
   }
 
   .top {
-    padding-block: 0.8rem;
+    padding-block: 0.5rem;
+  }
+
+  .top > a {
+    padding-block: 0.7rem;
   }
 
   .top img {
@@ -618,7 +645,7 @@ th code {
   }
 
   .sheet {
-    padding: 0.8rem 1rem;
+    padding: 0.9rem calc(1.75rem + 1px);
     font-size: 1.1rem;
   }
 
@@ -629,7 +656,20 @@ th code {
   }
 
   .install {
+    flex-wrap: nowrap;
+    gap: 0.6rem;
     padding-block: 0.4rem 0.9rem;
+  }
+
+  .install code {
+    padding: 0.6rem 0.8rem;
+    font-size: min(0.9rem, 3.8vw);
+    white-space: nowrap;
+  }
+
+  .install button {
+    min-height: 2.75rem;
+    padding: 0 1rem;
   }
 
   .install span {
@@ -645,7 +685,14 @@ th code {
   .exports {
     width: 100%;
     margin: 0;
+    flex-wrap: nowrap;
     justify-content: space-between;
+  }
+
+  .exports button {
+    padding: 0 0.3rem;
+    font-size: min(1rem, 4.1vw);
+    white-space: nowrap;
   }
 }
 

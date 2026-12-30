@@ -79,12 +79,11 @@ function addFinal(piece) {
 
 async function ready() {
   const asked = lang;
-  const { english, megabytes, tested } = find(lang);
+  const { english, megabytes } = find(lang);
   const saved = await isDownloaded(lang).catch(() => false);
   if (lang !== asked || mode !== "idle") return;
   if (!saved && !navigator.onLine) return say(needsInternet());
-  const size = saved ? `${english} is ready on this device.` : `${english} needs a ${megabytes} MB download, the first time only.`;
-  say(tested ? size : `${size} I haven't tested this language yet.`);
+  say(saved ? `${english} is ready on this device.` : `${english} needs a ${megabytes} MB download, the first time only.`);
 }
 
 async function choose(code) {

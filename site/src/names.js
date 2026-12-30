@@ -1,7 +1,6 @@
 import { PACKS } from "../../packages/tinyasr-web/src/manifest.ts";
 
 const VARIANT = /^(ar-|hi-|mr-|ja-|uz-Latin-|uz-Cyrl)/;
-const TESTED = new Set(["en", "hi"]);
 
 const english = {
   "ar-Gulf": "Arabic (Gulf)",
@@ -108,7 +107,6 @@ export const all = PACKS.flatMap((pack) =>
     own: own[code] ?? own[code.split("-")[0]],
     file: pack.file,
     megabytes: Math.round(pack.bytes / 1e6),
-    tested: TESTED.has(code),
     variant: VARIANT.test(code),
   })),
 ).sort((a, b) => a.english.localeCompare(b.english));
