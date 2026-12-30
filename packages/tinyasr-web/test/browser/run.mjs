@@ -7,11 +7,12 @@ import * as playwright from "playwright";
 import { wordErrorRate } from "../wer.mjs";
 import { live, prepare } from "./live.mjs";
 import { startModels, startPage } from "./server.mjs";
+import { speech } from "./speech.mjs";
 
 const args = process.argv.slice(2);
 const pick = (all) => (args.some((a) => all.includes(a)) ? all.filter((a) => args.includes(a)) : all);
 const browsers = pick(["chromium", "firefox", "webkit"]);
-const suites = pick(["behaviour", "live", "accuracy"]);
+const suites = pick(["behaviour", "live", "speech", "accuracy"]);
 
 const baseline = Object.fromEntries(
   ["hi", "en"].map((lang) => [
@@ -327,7 +328,7 @@ async function checkBehaviour(name, browser, sites, tests, atOnce = 1) {
     };
     const open = async ({ isolated = false, ...config } = {}) => {
       const page = await openPage(context, isolated ? sites.isolated.origin : sites.plain.origin, models, config);
-      if (tests === live) await prepare(page);
+      if (tests !== behaviour) await prepare(page);
       return page;
     };
     const started = performance.now();
@@ -397,6 +398,7 @@ const failures = await Promise.all(
     let failed = 0;
     if (suites.includes("behaviour")) failed += await checkBehaviour(name, browser, sites, behaviour);
     if (suites.includes("live")) failed += await checkBehaviour(name, browser, sites, live, 2);
+    if (suites.includes("speech")) failed += await checkBehaviour(name, browser, sites, speech, 2);
     if (suites.includes("accuracy")) failed += await checkAccuracy(name, browser, sites);
     await browser.close();
     return failed;

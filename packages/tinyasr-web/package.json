@@ -1,6 +1,6 @@
 {
   "name": "tinyasr-web",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "On-device speech recognition for the web: TinyASR in a worker, with typed API, cached models and no server.",
   "license": "Apache-2.0",
   "homepage": "https://asr.harsh1.me",
@@ -12,6 +12,10 @@
   "keywords": [
     "speech-recognition",
     "speech-to-text",
+    "web-speech-api",
+    "speechrecognition",
+    "polyfill",
+    "react-speech-recognition",
     "transcription",
     "asr",
     "webassembly",

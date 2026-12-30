@@ -35,6 +35,27 @@ import { transcribe } from "tinyasr-web";
 const { text, words, srt, vtt } = await transcribe(file, { lang: "en" });
 ```
 
+## Already using the browser's SpeechRecognition?
+
+Keep your code and change where it comes from. It then runs on the device, works offline, and also works in browsers that have no speech recognition.
+
+```js
+import { SpeechRecognition } from "tinyasr-web";
+
+const recognition = new SpeechRecognition();
+```
+
+It also plugs into [react-speech-recognition](https://github.com/JamesBrill/react-speech-recognition):
+
+```js
+import Listening from "react-speech-recognition";
+import { SpeechRecognition } from "tinyasr-web";
+
+Listening.applyPolyfill(SpeechRecognition);
+```
+
+[What's different from the browser's version](https://asr.harsh1.me/docs/#existing)
+
 ## Good to know
 
 - Each language is a download of about 35 MB, the first time only. The browser keeps it, and it then works offline.

@@ -1,9 +1,9 @@
 import { SAMPLE_RATE, toPcm, type AudioSource } from "./audio.js";
-import { engine, ensurePack, isEngineReady } from "./engine.js";
+import { engine, ensurePack } from "./engine.js";
 import { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 import { resolveLanguage } from "./languages.js";
+import { preload, type PreloadOptions } from "./preload.js";
 import { Recognizer } from "./recognizer.js";
-import { isStored } from "./store.js";
 
 export type { AudioSource } from "./audio.js";
 export { configure, dispose, type Config } from "./engine.js";
@@ -11,18 +11,19 @@ export { TinyAsrError, type TinyAsrErrorCode } from "./errors.js";
 export { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 export { languages } from "./languages.js";
 export type { LiveWord } from "./live.js";
+export { isDownloaded, preload, type PreloadOptions, type Progress } from "./preload.js";
 export type { Recognizer, RecognizerEvents, RecognizerState, StartOptions } from "./recognizer.js";
+export {
+  SpeechRecognition,
+  type SpeechAlternative,
+  type SpeechErrorCode,
+  type SpeechErrorEvent,
+  type SpeechLanguages,
+  type SpeechResult,
+  type SpeechResultEvent,
+  type SpeechResultList,
+} from "./speech.js";
 export { clearCache } from "./store.js";
-
-export interface Progress {
-  phase: "download" | "transcribe";
-  progress: number;
-}
-
-export interface PreloadOptions {
-  signal?: AbortSignal;
-  onProgress?: (p: Progress) => void;
-}
 
 export interface TranscribeOptions extends PreloadOptions {
   lang: string;
@@ -93,20 +94,6 @@ export async function transcribe(source: AudioSource, options: TranscribeOptions
     elapsed: seconds,
     threads,
   };
-}
-
-export async function preload(lang: string, options: PreloadOptions = {}): Promise<void> {
-  const { signal, onProgress } = options;
-  const { pack } = resolveLanguage(lang);
-  await Promise.all([
-    engine(),
-    ensurePack(pack, signal, (n, total) => onProgress?.({ phase: "download", progress: n / total })),
-  ]);
-}
-
-export async function isDownloaded(lang: string): Promise<boolean> {
-  const { pack } = resolveLanguage(lang);
-  return (await isStored(pack)) && (await isEngineReady());
 }
 
 export interface RecognizerOptions extends PreloadOptions {
