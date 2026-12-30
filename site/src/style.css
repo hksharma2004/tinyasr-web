@@ -452,18 +452,25 @@ code {
   top: 1.5rem;
   align-self: start;
   max-height: calc(100vh - 3rem);
+  margin-left: -0.8rem;
+  padding-left: 0.8rem;
   overflow: auto;
 }
 
 .contents ul {
+  position: relative;
+  padding-bottom: 0.25rem;
   list-style: none;
 }
 
 .contents a {
+  position: relative;
   display: block;
+  width: fit-content;
   padding: 0.28rem 0;
   color: var(--soft);
   text-decoration: none;
+  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .contents a:hover,
@@ -471,8 +478,57 @@ code {
   color: var(--text);
 }
 
-.contents a[aria-current] {
-  font-weight: 600;
+.contents a::before,
+.contents a::after {
+  position: absolute;
+  color: var(--orange);
+  visibility: hidden;
+}
+
+.contents a::before {
+  content: "[" / "";
+  right: 100%;
+  padding-right: 0.2rem;
+}
+
+.contents a::after {
+  content: "]" / "";
+  left: 100%;
+  padding-left: 0.2rem;
+}
+
+.contents a:focus-visible::before,
+.contents a:focus-visible::after {
+  visibility: visible;
+}
+
+@media (hover: hover) {
+  .contents a:hover::before,
+  .contents a:hover::after {
+    visibility: visible;
+  }
+}
+
+.marker {
+  position: absolute;
+  top: 0;
+  left: 0;
+  height: 3px;
+  background: var(--orange);
+  pointer-events: none;
+}
+
+.marker.moving {
+  transition:
+    transform 250ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    width 250ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .contents a,
+  .marker.moving {
+    transition: none;
+  }
 }
 
 .docs section {
@@ -611,7 +667,7 @@ th code {
   .contents {
     position: static;
     max-height: none;
-    margin-bottom: 2rem;
+    margin: 0 0 2rem;
     padding: 0 1rem;
     border: 1px solid var(--line);
     border-radius: 0.5rem;

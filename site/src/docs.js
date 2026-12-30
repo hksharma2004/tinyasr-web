@@ -40,11 +40,31 @@ $("contents").onclick = ({ target }) => {
 };
 
 const links = new Map([...document.querySelectorAll(".contents a")].map((a) => [a.hash.slice(1), a]));
+const marker = document.createElement("li");
+marker.className = "marker";
+marker.role = "presentation";
+$("contents").querySelector("ul").append(marker);
+let selected = null;
+
+function place() {
+  if (!selected?.offsetWidth) return marker.classList.remove("moving");
+  const bottom = selected.offsetTop + selected.offsetHeight - parseFloat(getComputedStyle(selected).paddingBottom);
+  marker.style.width = `${selected.offsetWidth}px`;
+  marker.style.transform = `translateY(${bottom}px)`;
+  requestAnimationFrame(() => marker.classList.add("moving"));
+}
+new ResizeObserver(place).observe(marker.parentElement);
+document.fonts.ready.then(place);
+
 const sections = [...document.querySelectorAll(".docs section")];
 function mark() {
   const atEnd = scrollY + innerHeight >= document.documentElement.scrollHeight - 2;
   const current = atEnd ? sections.at(-1) : (sections.findLast((s) => s.getBoundingClientRect().top < 120) ?? sections[0]);
-  for (const [id, link] of links) link.toggleAttribute("aria-current", id === current.id);
+  if (links.get(current.id) === selected) return;
+  selected?.removeAttribute("aria-current");
+  selected = links.get(current.id);
+  selected.ariaCurrent = "location";
+  place();
 }
 addEventListener("scroll", mark, { passive: true });
 mark();
