@@ -1,19 +1,11 @@
+import { addCopyButtons } from "./copy.js";
 import { all } from "./names.js";
 import { workOffline } from "./offline.js";
 import "./style.css";
 
 const $ = (id) => document.getElementById(id);
 
-for (const sample of document.querySelectorAll(".sample")) {
-  const button = document.createElement("button");
-  button.textContent = "Copy";
-  button.onclick = async () => {
-    await navigator.clipboard.writeText(sample.querySelector("code").textContent);
-    button.textContent = "Copied";
-    setTimeout(() => (button.textContent = "Copy"), 1500);
-  };
-  sample.append(button);
-}
+addCopyButtons();
 
 for (const l of all) {
   const row = $("languages-list").insertRow();

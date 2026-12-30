@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Captions for any video: tinyASR[web]</title>
+    <meta name="description" content="Add captions to a video in your browser. Free and private: the video stays on your device." />
+    <meta property="og:site_name" content="tinyASR[web]" />
+    <meta property="og:title" content="Captions for any video" />
+    <meta property="og:description" content="Free and private: the video stays on your device." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://asr.harsh1.me/captions/" />
+    <meta property="og:image" content="https://asr.harsh1.me/share.png" />
+    <meta property="og:image:alt" content="tinyASR[web]" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://asr.harsh1.me/captions/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <script type="module" src="/src/captions.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a href="/"><img src="/logo.svg" width="2060" height="338" alt="tinyASR[web]" /></a>
+      <nav>
+        <a href="/captions/" aria-current="page">Captions</a>
+        <a href="/docs/">Docs</a>
+        <a href="https://github.com/hksharma2004/tinyasr-web">GitHub</a>
+      </nav>
+    </header>
+
+    <main class="watch">
+      <h1>Captions for any video</h1>
+      <p class="lead">Open a video and read along. It stays on this device.</p>
+
+      <section id="tool" class="tool" aria-label="Captioned video">
+        <div class="bar">
+          <label for="lang">Spoken language</label>
+          <select id="lang"></select>
+        </div>
+        <div class="screen">
+          <p id="empty" class="empty">Your video plays here.<span class="mouse"> You can also drop one.</span></p>
+          <video id="video" controls playsinline hidden></video>
+        </div>
+        <div class="bar">
+          <button id="open" class="main">Choose a video</button>
+          <input id="file" type="file" accept="video/*,audio/*" hidden />
+          <div id="exports" class="exports" hidden>
+            <button data-save="srt" title="Save as SRT subtitles">Save SRT</button>
+            <button data-save="vtt" title="Save as VTT subtitles">Save VTT</button>
+          </div>
+        </div>
+      </section>
+      <p id="status" class="status" role="status"></p>
+
+      <section class="own" aria-labelledby="own-title">
+        <h2 id="own-title">Put it on your site</h2>
+        <p>Two lines add captions to your player's menu. Nothing downloads until a viewer turns them on.</p>
+        <div class="sample"><pre><code>import { caption } from "tinyasr-web";
+
+caption(document.querySelector("video"), { lang: "en" });</code></pre></div>
+        <p><a href="/docs/#captions">Read how it works</a></p>
+      </section>
+    </main>
+  </body>
+</html>

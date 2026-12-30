@@ -362,6 +362,46 @@ progress::-moz-progress-bar {
   text-decoration-color: currentcolor;
 }
 
+.watch {
+  max-width: 52rem;
+  margin: 0 auto;
+  padding: clamp(0.5rem, 4vh, 3rem) 1.25rem 4rem;
+}
+
+.watch .tool {
+  flex: none;
+}
+
+.screen {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 16 / 9;
+  max-height: 65dvh;
+  width: 100%;
+  border-block: 1px solid var(--line);
+}
+
+.screen .empty {
+  padding: 1rem;
+  text-align: center;
+}
+
+.screen video {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  object-fit: contain;
+  background: #000;
+}
+
+.own {
+  margin-top: 3rem;
+}
+
+.own > p {
+  margin-top: 0.5rem;
+}
+
 .status {
   text-wrap: pretty;
   min-height: 1.6rem;
@@ -384,6 +424,7 @@ code {
 }
 
 :is(p, li, td, dd) code {
+  overflow-wrap: anywhere;
   padding: 0.1em 0.3em;
   font-size: 0.875em;
   background: var(--panel);
@@ -622,7 +663,12 @@ th code {
   }
 
   .top img {
-    width: 8rem;
+    width: min(8rem, 30vw);
+  }
+
+  .top nav {
+    gap: min(1.2rem, 3.6vw);
+    font-size: min(1rem, 4.2vw);
   }
 
   .one-screen h1 {

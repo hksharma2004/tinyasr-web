@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Docs: tinyASR[web]</title>
-    <meta name="description" content="How to add speech to text to a web app with tinyasr-web: live microphone, files, subtitles, React, SpeechRecognition, self-hosting and errors." />
+    <meta name="description" content="How to add speech to text to a web app with tinyasr-web: live microphone, files, video captions, subtitles, React, SpeechRecognition, self-hosting and errors." />
     <meta property="og:site_name" content="tinyASR[web]" />
     <meta property="og:title" content="tinyASR[web] docs" />
     <meta property="og:image" content="https://asr.harsh1.me/share.png" />
@@ -18,6 +18,7 @@
     <header class="top">
       <a href="/"><img src="/logo.svg" width="2060" height="338" alt="tinyASR[web]" /></a>
       <nav>
+        <a href="/captions/">Captions</a>
         <a href="/docs/" aria-current="page">Docs</a>
         <a href="https://github.com/hksharma2004/tinyasr-web">GitHub</a>
       </nav>
@@ -31,6 +32,7 @@
             <li><a href="#start">Get started</a></li>
             <li><a href="#live">Live microphone</a></li>
             <li><a href="#files">Audio and video files</a></li>
+            <li><a href="#captions">Video captions</a></li>
             <li><a href="#existing">Existing speech apps</a></li>
             <li><a href="#react">React</a></li>
             <li><a href="#models">Models and storage</a></li>
@@ -177,6 +179,92 @@ try {
 } catch (error) {
   if (error.name !== "AbortError") throw error;
 }</code></pre></div>
+        </section>
+
+        <section id="captions" aria-labelledby="captions-title">
+          <h2 id="captions-title">Video captions</h2>
+          <p>
+            Add captions to any <code>&lt;video&gt;</code> or <code>&lt;audio&gt;</code> on your page. They are made on the
+            viewer's device, so there is nothing to upload, pay for or prepare. <a href="/captions/">Try it with your own
+            video</a>.
+          </p>
+          <div class="sample"><pre><code data-name="caption">import { caption } from "tinyasr-web";
+
+caption(document.querySelector("video"), { lang: "en" });</code></pre></div>
+          <p>
+            This adds "English (auto)" to the captions menu of the player. <strong>Nothing downloads until a viewer turns it
+            on.</strong> Then the language downloads once, about 35 MB, and captions appear in the video.
+          </p>
+          <h3>Without a build step</h3>
+          <div class="sample"><pre><code data-name="caption-html">&lt;script type="module"&gt;
+  import { caption } from "https://cdn.jsdelivr.net/npm/tinyasr-web@0.4/dist/index.js";
+
+  for (const video of document.querySelectorAll("video")) {
+    caption(video, { lang: "en" });
+  }
+&lt;/script&gt;</code></pre></div>
+          <h3>How it hears the video</h3>
+          <ul>
+            <li>
+              <strong>Video files</strong> up to 30 minutes and 100 MB are read ahead, so captions are ready before the words
+              are spoken. This works with the sound off, and after skipping. The file is downloaded a second time unless the
+              browser has it cached. For large videos, pass a small sound-only copy as <code>audio</code>.
+            </li>
+            <li>
+              <strong>Everything else</strong>, such as longer videos, live streams, hls.js players and calls, is captioned
+              while it plays, about a second behind.
+            </li>
+          </ul>
+          <h3>Options</h3>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Option</th><th scope="col">What it does</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row"><code>lang</code></th><td>The language spoken in the video. Required.</td></tr>
+                <tr><th scope="row"><code>show</code></th><td>Set to <code>true</code> to turn captions on right away. This starts the download.</td></tr>
+                <tr><th scope="row"><code>label</code></th><td>The name in the captions menu.</td></tr>
+                <tr><th scope="row"><code>audio</code></th><td>A URL or <code>Blob</code> with the same sound, read instead of the video. It has no size limit.</td></tr>
+                <tr><th scope="row"><code>ahead</code></th><td>How many seconds to prepare ahead of the viewer. 120 by default. Use <code>Infinity</code> to caption the whole file.</td></tr>
+                <tr><th scope="row"><code>loadingText</code></th><td>A function that gets the progress from 0 to 1 and returns the text shown while captions get ready.</td></tr>
+                <tr><th scope="row"><code>onWords</code></th><td>Called with each new group of words.</td></tr>
+                <tr><th scope="row"><code>onProgress</code></th><td>Called with <code>{ phase, progress }</code> while the language downloads.</td></tr>
+                <tr><th scope="row"><code>onError</code></th><td>Called when captions can't continue. They are turned off first.</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Your own button or captions</h3>
+          <p>
+            <code>caption()</code> returns an object with <code>track</code>, <code>words</code>, <code>srt</code>,
+            <code>vtt</code> and <code>remove()</code>. The track is a normal
+            <a href="https://developer.mozilla.org/docs/Web/API/TextTrack">TextTrack</a>:
+          </p>
+          <div class="sample"><pre><code data-name="caption-button">const captions = caption(video, { lang: "en" });
+
+button.onclick = () =&gt; {
+  const on = captions.track.mode === "showing";
+  captions.track.mode = on ? "disabled" : "showing";
+};</code></pre></div>
+          <p>
+            To draw captions yourself, use the mode <code>hidden</code> and listen for <code>cuechange</code> on the track. An
+            <code>&lt;audio&gt;</code> element needs this, because it has nowhere to show them.
+          </p>
+          <h3>Good to know</h3>
+          <ul>
+            <li>
+              A video from another site needs <code>crossorigin="anonymous"</code> and CORS headers there. Embedded players such
+              as YouTube can't be read, and neither can protected videos.
+            </li>
+            <li>
+              Safari can't caption live streams or hls.js players. For recordings, pass the sound as <code>audio</code>. Video
+              files and calls work, but files over the size limit need their sound on there.
+            </li>
+            <li>
+              Automatic captions make mistakes. They help where there would be none, but check and correct them if you have to
+              meet an accessibility standard.
+            </li>
+          </ul>
         </section>
 
         <section id="existing" aria-labelledby="existing-title">
@@ -388,6 +476,7 @@ try {
                 <tr><th scope="row"><code>microphone-denied</code></th><td>The user or browser blocked the microphone.</td></tr>
                 <tr><th scope="row"><code>microphone-unavailable</code></th><td>There is no microphone, the stream has no audio, or the page isn't on HTTPS or localhost.</td></tr>
                 <tr><th scope="row"><code>microphone-lost</code></th><td>The microphone was unplugged or turned off while listening. Arrives as an <code>error</code> event.</td></tr>
+                <tr><th scope="row"><code>audio-unavailable</code></th><td>Captions can't hear the video: it has no sound, is protected, or comes from another site that doesn't allow it.</td></tr>
                 <tr><th scope="row"><code>unsupported-language</code></th><td>There is no model for that language code.</td></tr>
                 <tr><th scope="row"><code>decode-failed</code></th><td>The browser can't read the file, or it has no audio.</td></tr>
                 <tr><th scope="row"><code>offline</code></th><td>The device has no connection and a model or the engine isn't saved on it.</td></tr>
