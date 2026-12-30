@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import * as playwright from "playwright";
 import { wordErrorRate } from "../wer.mjs";
+import { captions } from "./captions.mjs";
 import { live, prepare } from "./live.mjs";
 import { startModels, startPage } from "./server.mjs";
 import { speech } from "./speech.mjs";
@@ -12,7 +13,7 @@ import { speech } from "./speech.mjs";
 const args = process.argv.slice(2);
 const pick = (all) => (args.some((a) => all.includes(a)) ? all.filter((a) => args.includes(a)) : all);
 const browsers = pick(["chromium", "firefox", "webkit"]);
-const suites = pick(["behaviour", "live", "speech", "accuracy"]);
+const suites = pick(["behaviour", "live", "speech", "captions", "accuracy"]);
 
 const baseline = Object.fromEntries(
   ["hi", "en"].map((lang) => [
@@ -37,6 +38,12 @@ const clip = (lang, i = 0) => ({
   url: `/.cache/clips/${lang}/${baseline[lang].clips[i].file}`,
   transcript: baseline[lang].clips[i].transcript,
 });
+
+const spoken = (lang, count) =>
+  baseline[lang].clips
+    .slice(0, count)
+    .map((c) => c.transcript)
+    .join(" ");
 
 async function openPage(context, origin, models, config = {}) {
   const page = await context.newPage();
@@ -335,7 +342,7 @@ async function checkBehaviour(name, browser, sites, tests, atOnce = 1) {
     let timer;
     const limit = new Promise((_, reject) => (timer = setTimeout(() => reject(new Error("timed out")), 120_000)));
     try {
-      const kit = { name, open, openSaved, openPage, models, clip, origin: sites.isolated.origin };
+      const kit = { name, open, openSaved, openPage, models, clip, spoken, origin: sites.isolated.origin };
       const result = await Promise.race([test(kit), limit]);
       console.log(`${result ?? "ok"}    ${name}: ${title} (${((performance.now() - started) / 1000).toFixed(1)}s)`);
     } catch (err) {
@@ -399,6 +406,7 @@ const failures = await Promise.all(
     if (suites.includes("behaviour")) failed += await checkBehaviour(name, browser, sites, behaviour);
     if (suites.includes("live")) failed += await checkBehaviour(name, browser, sites, live, 2);
     if (suites.includes("speech")) failed += await checkBehaviour(name, browser, sites, speech, 2);
+    if (suites.includes("captions")) failed += await checkBehaviour(name, browser, sites, captions, 2);
     if (suites.includes("accuracy")) failed += await checkAccuracy(name, browser, sites);
     await browser.close();
     return failed;

@@ -16,13 +16,39 @@ const listen = (handler, port = 0) =>
     server.listen(port, "127.0.0.1", () => resolve({ server, origin: `http://localhost:${server.address().port}` }));
   });
 
+async function talk(lang, count) {
+  const clips = JSON.parse(await readFile(new URL(`test/baseline/${lang}.json`, root), "utf8")).clips.slice(0, count);
+  const sounds = await Promise.all(clips.map((c) => readFile(new URL(`.cache/clips/${lang}/${c.file}`, root))));
+  const pause = Buffer.alloc(16000);
+  const pcm = Buffer.concat(sounds.flatMap((wav) => [wav.subarray(wav.indexOf("data") + 8), pause]));
+  const head = Buffer.from(sounds[0].subarray(0, sounds[0].indexOf("data") + 8));
+  head.writeUInt32LE(head.length - 8 + pcm.length, 4);
+  head.writeUInt32LE(pcm.length, head.length - 4);
+  return Buffer.concat([head, pcm]);
+}
+
+async function sendMedia(req, res, query) {
+  if (query.has("playonly") && req.headers["sec-fetch-dest"] === "empty") throw new Error("only for players");
+  const bytes = await talk(query.get("lang") ?? "en", Number(query.get("clips") ?? 1));
+  const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? "");
+  res.setHeader("Content-Type", "audio/wav");
+  res.setHeader("Accept-Ranges", "bytes");
+  if (!range) return res.end(bytes);
+  const from = Number(range[1]);
+  const to = Math.min(bytes.length - 1, range[2] ? Number(range[2]) : Infinity);
+  res.statusCode = 206;
+  res.setHeader("Content-Range", `bytes ${from}-${to}/${bytes.length}`);
+  res.end(bytes.subarray(from, to + 1));
+}
+
 export async function startPage({ isolated, port, home }) {
   return listen(async (req, res) => {
     if (isolated) {
       res.setHeader("Cross-Origin-Opener-Policy", "same-origin");
       res.setHeader("Cross-Origin-Embedder-Policy", "require-corp");
     }
-    const { pathname } = new URL(req.url, "http://localhost");
+    const { pathname, searchParams } = new URL(req.url, "http://localhost");
+    if (pathname === "/talk.wav") return sendMedia(req, res, searchParams);
     if (pathname === "/") {
       res.setHeader("Content-Type", "text/html");
       return res.end(

@@ -11,7 +11,7 @@ export function wordsToText(words: readonly Word[]): string {
   return s.trim();
 }
 
-interface Cue {
+export interface Cue {
   start: number;
   end: number;
   text: string;
@@ -23,7 +23,7 @@ const MAX_SECONDS = 6;
 const PAUSE = 0.8;
 const SENTENCE_END = /[.?!…。？！।۔؟]["'”’»)]*$/;
 
-function cues(words: readonly Word[]): Cue[] {
+export function group(words: readonly Word[]): Word[][] {
   const groups: Word[][] = [];
   let g: Word[] = [];
   const close = () => {
@@ -44,6 +44,10 @@ function cues(words: readonly Word[]): Cue[] {
     g.push(w);
   }
   close();
+  return groups;
+}
+
+export function cues(groups: readonly Word[][]): Cue[] {
   return groups.map((g, i) => {
     const start = g[0]!.start;
     const next = groups[i + 1]?.[0]?.start ?? Infinity;
@@ -68,12 +72,18 @@ function clock(t: number, decimal: string): string {
 }
 
 export function wordsToSrt(words: readonly Word[]): string {
-  return cues(words)
+  return cues(group(words))
     .map((c, i) => `${i + 1}\n${clock(c.start, ",")} --> ${clock(c.end, ",")}\n${c.text}\n`)
     .join("\n");
 }
 
+export const escapeVtt = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
 export function wordsToVtt(words: readonly Word[]): string {
-  const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-  return "WEBVTT\n\n" + cues(words).map((c) => `${clock(c.start, ".")} --> ${clock(c.end, ".")}\n${esc(c.text)}\n`).join("\n");
+  return (
+    "WEBVTT\n\n" +
+    cues(group(words))
+      .map((c) => `${clock(c.start, ".")} --> ${clock(c.end, ".")}\n${escapeVtt(c.text)}\n`)
+      .join("\n")
+  );
 }

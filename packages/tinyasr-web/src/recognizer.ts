@@ -19,6 +19,7 @@ export interface RecognizerEvents {
 export interface StartOptions {
   stream?: MediaStream;
   microphone?: MediaTrackConstraints;
+  context?: AudioContext;
 }
 
 type Listener<K extends keyof RecognizerEvents> = (event: RecognizerEvents[K]) => void;
@@ -46,6 +47,10 @@ export class Recognizer {
 
   get state(): RecognizerState {
     return this.current;
+  }
+
+  get time(): number {
+    return this.capture?.time ?? 0;
   }
 
   on<K extends keyof RecognizerEvents>(event: K, listener: Listener<K>): () => void {
@@ -148,23 +153,46 @@ export class Recognizer {
   }
 }
 
+const prepared = new WeakMap<AudioContext, Promise<void>>();
+
+function prepare(context: AudioContext): Promise<void> {
+  const known = prepared.get(context);
+  if (known) return known;
+  const url = URL.createObjectURL(new Blob([__CAPTURE_SOURCE__], { type: "text/javascript" }));
+  const loading = context.audioWorklet.addModule(url).finally(() => URL.revokeObjectURL(url));
+  prepared.set(context, loading);
+  loading.catch(() => prepared.delete(context));
+  return loading;
+}
+
 class Capture {
+  private readonly startedAt: number;
+
   private constructor(
     readonly audio: MessagePort,
     private readonly context: AudioContext,
     private readonly source: MediaStreamAudioSourceNode,
     private readonly node: AudioWorkletNode,
     private readonly release: () => void,
-  ) {}
+  ) {
+    this.startedAt = context.currentTime;
+  }
 
-  static async open({ stream, microphone }: StartOptions, onLost: () => void): Promise<Capture> {
-    const context = new AudioContext();
-    const url = URL.createObjectURL(new Blob([__CAPTURE_SOURCE__], { type: "text/javascript" }));
+  get time(): number {
+    return this.context.currentTime - this.startedAt;
+  }
+
+  static async open(options: StartOptions, onLost: () => void): Promise<Capture> {
+    const { stream, microphone } = options;
+    const context = options.context ?? new AudioContext();
+    const close = () => {
+      if (!options.context && context.state !== "closed") void context.close();
+    };
     let owned: MediaStream | null = null;
     try {
       const [input] = await Promise.all([
         stream ?? openMicrophone(microphone).then((s) => (owned = s)),
-        context.audioWorklet.addModule(url),
+        prepare(context),
       ]);
       const track = input.getAudioTracks()[0];
       if (!track) throw new TinyAsrError("microphone-unavailable", "The stream has no audio track.");
@@ -188,20 +216,20 @@ class Capture {
       resume();
       track.addEventListener("ended", onLost);
       context.addEventListener("statechange", resume);
-      document.addEventListener("visibilitychange", resume);
+      const wake = ["visibilitychange", "click", "keydown"];
+      for (const event of wake) document.addEventListener(event, resume);
       return new Capture(port2, context, source, node, () => {
         track.removeEventListener("ended", onLost);
         context.removeEventListener("statechange", resume);
-        document.removeEventListener("visibilitychange", resume);
+        for (const event of wake) document.removeEventListener(event, resume);
         player.srcObject = null;
         stopTracks(owned);
+        close();
       });
     } catch (err) {
       stopTracks(owned);
-      void context.close();
+      close();
       throw err;
-    } finally {
-      URL.revokeObjectURL(url);
     }
   }
 
@@ -210,9 +238,8 @@ class Capture {
   }
 
   close(): void {
-    this.release();
     this.source.disconnect();
-    if (this.context.state !== "closed") void this.context.close();
+    this.release();
   }
 }
 

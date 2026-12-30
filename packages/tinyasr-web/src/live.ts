@@ -196,7 +196,7 @@ class RecentAudio {
   }
 }
 
-function quietest(pcm: Float32Array): number {
+export function quietest(pcm: Float32Array): number {
   let best = 0;
   let lowest = Infinity;
   for (let at = 0; at + QUIET_WINDOW <= pcm.length; at += QUIET_WINDOW / 4) {

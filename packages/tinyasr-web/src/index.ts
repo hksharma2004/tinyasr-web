@@ -6,6 +6,7 @@ import { preload, type PreloadOptions } from "./preload.js";
 import { Recognizer } from "./recognizer.js";
 
 export type { AudioSource } from "./audio.js";
+export { caption, type CaptionOptions, type Captions } from "./caption.js";
 export { configure, dispose, type Config } from "./engine.js";
 export { TinyAsrError, type TinyAsrErrorCode } from "./errors.js";
 export { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";

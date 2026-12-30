@@ -69,6 +69,7 @@ const CODES: Record<TinyAsrErrorCode, SpeechErrorCode> = {
   "microphone-denied": "not-allowed",
   "microphone-unavailable": "audio-capture",
   "microphone-lost": "audio-capture",
+  "audio-unavailable": "audio-capture",
   "unsupported-language": "language-not-supported",
   offline: "network",
   "download-failed": "network",

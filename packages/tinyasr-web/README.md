@@ -35,6 +35,18 @@ import { transcribe } from "tinyasr-web";
 const { text, words, srt, vtt } = await transcribe(file, { lang: "en" });
 ```
 
+## Captions for any video
+
+```js
+import { caption } from "tinyasr-web";
+
+caption(document.querySelector("video"), { lang: "en" });
+```
+
+This adds automatic captions to the player's own captions menu. They are made on the viewer's device, and nothing downloads until a viewer turns them on. It works with video files and calls, and with live streams except in Safari.
+
+[Options and limits](https://asr.harsh1.me/docs/#captions)
+
 ## Already using the browser's SpeechRecognition?
 
 Keep your code and change where it comes from. It then runs on the device, works offline, and also works in browsers that have no speech recognition.

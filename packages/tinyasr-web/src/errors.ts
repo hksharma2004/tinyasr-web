@@ -5,6 +5,7 @@ export type TinyAsrErrorCode =
   | "checksum-mismatch"
   | "decode-failed"
   | "engine-failed"
+  | "audio-unavailable"
   | "microphone-denied"
   | "microphone-unavailable"
   | "microphone-lost";
