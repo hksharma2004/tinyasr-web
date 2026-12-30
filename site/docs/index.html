@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Docs: tinyASR[web]</title>
-    <meta name="description" content="How to add speech to text to a web app with tinyasr-web: live microphone, files, subtitles, React, self-hosting and errors." />
+    <meta name="description" content="How to add speech to text to a web app with tinyasr-web: live microphone, files, subtitles, React, SpeechRecognition, self-hosting and errors." />
     <meta property="og:site_name" content="tinyASR[web]" />
     <meta property="og:title" content="tinyASR[web] docs" />
     <meta property="og:image" content="https://asr.harsh1.me/share.png" />
@@ -31,6 +31,7 @@
             <li><a href="#start">Get started</a></li>
             <li><a href="#live">Live microphone</a></li>
             <li><a href="#files">Audio and video files</a></li>
+            <li><a href="#existing">Existing speech apps</a></li>
             <li><a href="#react">React</a></li>
             <li><a href="#models">Models and storage</a></li>
             <li><a href="#privacy">Privacy and offline use</a></li>
@@ -176,6 +177,51 @@ try {
 } catch (error) {
   if (error.name !== "AbortError") throw error;
 }</code></pre></div>
+        </section>
+
+        <section id="existing" aria-labelledby="existing-title">
+          <h2 id="existing-title">Existing speech apps</h2>
+          <p>
+            Browsers have a <code>SpeechRecognition</code> of their own, but some don't support it, and Chrome sends the audio
+            to a server unless you ask it not to. This package has a replacement with the same interface that runs on the
+            device. Keep your code and change where it comes from:
+          </p>
+          <div class="sample"><pre><code data-name="speech">import { SpeechRecognition } from "tinyasr-web";
+
+const recognition = new SpeechRecognition();
+recognition.lang = "en-US";
+recognition.continuous = true;
+recognition.interimResults = true;
+
+recognition.onresult = (event) =&gt; {
+  for (let i = event.resultIndex; i &lt; event.results.length; i++) {
+    const { transcript } = event.results[i][0];
+    if (event.results[i].isFinal) output.append(transcript);
+  }
+};
+
+startButton.onclick = () =&gt; recognition.start();
+stopButton.onclick = () =&gt; recognition.stop();</code></pre></div>
+          <h3>react-speech-recognition</h3>
+          <p>Add this once, before your components. The <code>useSpeechRecognition</code> hook stays the same.</p>
+          <div class="sample"><pre><code data-name="polyfill">import Listening from "react-speech-recognition";
+import { SpeechRecognition } from "tinyasr-web";
+
+Listening.applyPolyfill(SpeechRecognition);</code></pre></div>
+          <h3>What's different</h3>
+          <ul>
+            <li>
+              The first <code>start()</code> in a language downloads it, about 35 MB. The <code>start</code> event comes once it
+              is listening. Call <code>preload("en")</code> earlier to avoid the wait.
+            </li>
+            <li>
+              Text has capitals and punctuation. If you match exact voice commands, set
+              <code>recognition.punctuation = false</code>. In react-speech-recognition, use
+              <code>Listening.getRecognition().punctuation = false</code>.
+            </li>
+            <li><code>confidence</code> is always 1, and there is one alternative per result.</li>
+            <li>With <code>continuous</code> on, it keeps listening through silence until you stop it.</li>
+          </ul>
         </section>
 
         <section id="react" aria-labelledby="react-title">
