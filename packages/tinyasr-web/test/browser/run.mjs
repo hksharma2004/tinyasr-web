@@ -96,7 +96,8 @@ const behaviour = {
     const first = await open();
     assert.equal(await first.evaluate(() => asr.isDownloaded("en")), false);
     await first.evaluate(() => Promise.all([asr.preload("en"), asr.preload("en")]));
-    assert.equal(models.requests.filter((r) => r.file === "en-ru-uk.tzf.gz").length, 1);
+    const packs = models.requests.filter((r) => r.file === "en-ru-uk.tzf.gz").map((r) => r.from);
+    assert.deepEqual(packs, [0]);
     const before = models.requests.length;
     const second = await open();
     assert.equal(await second.evaluate(() => asr.isDownloaded("en-GB")), true);
@@ -128,6 +129,49 @@ const behaviour = {
     const second = await openSaved();
     await second.evaluate(() => asr.preload("en"));
     assert.equal(models.requests.findLast((r) => r.file === "en-ru-uk.tzf.gz").from, 8 * 1024 * 1024);
+  },
+
+  async "says when a download needs a connection"({ open, models }) {
+    const page = await open();
+    await page.context().setOffline(true);
+    const r = await page.evaluate(async () => {
+      const started = performance.now();
+      const result = await attempt(asr.preload("en"));
+      return { ...result, waited: performance.now() - started };
+    });
+    assert.equal(r.code, "offline");
+    assert(r.waited < 2000, `waited ${r.waited} ms`);
+    await page.context().setOffline(false);
+    await page.evaluate(() => asr.preload("en"));
+
+    models.faults.cutAt = 10_000_000;
+    const cut = page.evaluate(() => attempt(asr.preload("hi", { onProgress: (p) => (window.at = p.progress) })));
+    await page.waitForFunction(() => window.at > 0.28);
+    await page.context().setOffline(true);
+    assert.equal((await cut).code, "offline");
+    await page.context().setOffline(false);
+    await page.evaluate(() => asr.preload("hi"));
+    assert(models.requests.findLast((r) => r.file === "hi-mr-ur.tzf.gz").from > 1_000_000);
+  },
+
+  async "starts again without a connection"({ open }) {
+    const page = await open({ isolated: true });
+    const { url, transcript } = clip("en");
+    await page.evaluate(async (url) => {
+      window.sound = await (await fetch(url)).blob();
+      await asr.preload("en");
+      asr.dispose();
+    }, url);
+    await page.context().setOffline(true);
+    const r = await page.evaluate(async () => ({
+      saved: await asr.isDownloaded("en"),
+      other: await asr.isDownloaded("hi"),
+      result: await attempt(asr.transcribe(sound, { lang: "en" })),
+    }));
+    assert.equal(r.saved, true);
+    assert.equal(r.other, false);
+    assert.equal(r.result.value?.text, transcript, r.result.message);
+    assert.equal(r.result.value.threads, 4);
   },
 
   async "rejects damaged and wrongly served models"({ open, models }) {

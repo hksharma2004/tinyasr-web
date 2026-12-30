@@ -9,7 +9,9 @@ process.chdir(root);
 rmSync("dist", { recursive: true, force: true });
 mkdirSync("dist/wasm", { recursive: true });
 
-for (const line of readFileSync("vendor/SHA256SUMS", "utf8").trim().split("\n")) {
+const sums = readFileSync("vendor/SHA256SUMS", "utf8");
+const engineVersion = createHash("sha256").update(sums).digest("hex").slice(0, 12);
+for (const line of sums.trim().split("\n")) {
   const [sum, file] = line.split(/\s+/);
   const bytes = readFileSync(`vendor/${file}`);
   if (createHash("sha256").update(bytes).digest("hex") !== sum) throw new Error(`vendor/${file}: wrong checksum`);
@@ -31,7 +33,12 @@ await Promise.all([
     format: "esm",
     outfile: "dist/index.js",
     sourcemap: true,
-    define: { __WORKER_SOURCE__: worker, __HELPER_SOURCE__: helper, __CAPTURE_SOURCE__: capture },
+    define: {
+      __WORKER_SOURCE__: worker,
+      __HELPER_SOURCE__: helper,
+      __CAPTURE_SOURCE__: capture,
+      __ENGINE_VERSION__: JSON.stringify(engineVersion),
+    },
   }),
   (async () =>
     execFileSync("npx", ["tsc", "--declaration", "--emitDeclarationOnly", "--stripInternal"], { stdio: "inherit" }))(),

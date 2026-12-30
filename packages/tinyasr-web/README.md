@@ -37,7 +37,8 @@ const { text, words, srt, vtt } = await transcribe(file, { lang: "en" });
 
 ## Good to know
 
-- Each language is a download of about 35 MB, the first time only. The browser keeps it.
+- Each language is a download of about 35 MB, the first time only. The browser keeps it, and it then works offline.
+- Browsers can delete saved files. Safari does after a week without a visit. [How to handle it](https://asr.harsh1.me/docs/#privacy)
 - Every word has a start and end time. End times are approximate.
 - Hindi and English are tested. `languages()` lists the others, which I haven't checked.
 - It handles one language at a time, and doesn't label speakers or translate.

@@ -1,5 +1,5 @@
 import { SAMPLE_RATE, toPcm, type AudioSource } from "./audio.js";
-import { engine, ensurePack } from "./engine.js";
+import { engine, ensurePack, isEngineReady } from "./engine.js";
 import { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 import { resolveLanguage } from "./languages.js";
 import { Recognizer } from "./recognizer.js";
@@ -105,7 +105,8 @@ export async function preload(lang: string, options: PreloadOptions = {}): Promi
 }
 
 export async function isDownloaded(lang: string): Promise<boolean> {
-  return isStored(resolveLanguage(lang).pack);
+  const { pack } = resolveLanguage(lang);
+  return (await isStored(pack)) && (await isEngineReady());
 }
 
 export interface RecognizerOptions extends PreloadOptions {

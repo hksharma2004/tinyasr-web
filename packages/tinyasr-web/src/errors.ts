@@ -1,5 +1,6 @@
 export type TinyAsrErrorCode =
   | "unsupported-language"
+  | "offline"
   | "download-failed"
   | "checksum-mismatch"
   | "decode-failed"

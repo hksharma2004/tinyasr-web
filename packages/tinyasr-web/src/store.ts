@@ -1,6 +1,8 @@
 import { TinyAsrError } from "./errors.js";
 import { PACKS, PARAGRAPHS, VAD, type Asset } from "./manifest.js";
 
+declare const __ENGINE_VERSION__: string;
+
 const CACHE = "tinyasr-web-v1";
 const PART = 4 * 1024 * 1024;
 const ATTEMPTS = 4;
@@ -9,6 +11,8 @@ const STALL_MS = 20_000;
 const PREFIX = "https://tinyasr-web.invalid/";
 const key = (a: Asset) => PREFIX + a.sha256;
 const partKey = (a: Asset, i: number) => `${key(a)}/part/${i}`;
+const engineFolder = () => `engine-${__ENGINE_VERSION__}`;
+const engineKey = (name: string) => `${PREFIX}${engineFolder()}/${name}`;
 
 export type ByteProgress = (loaded: number, total: number) => void;
 
@@ -21,10 +25,10 @@ async function openCache(): Promise<Cache | null> {
 }
 
 async function prune(cache: Cache): Promise<void> {
-  const current = new Set([VAD, PARAGRAPHS, ...PACKS].map((a) => a.sha256));
+  const current = new Set([engineFolder(), ...[VAD, PARAGRAPHS, ...PACKS].map((a) => a.sha256)]);
   for (const r of await cache.keys()) {
-    const sha = r.url.slice(PREFIX.length).split("/")[0];
-    if (!sha || !current.has(sha)) await cache.delete(r);
+    const owner = r.url.slice(PREFIX.length).split("/")[0];
+    if (!owner || !current.has(owner)) await cache.delete(r);
   }
 }
 let pruned = false;
@@ -35,7 +39,7 @@ async function put(cache: Cache | null, k: string, bytes: Uint8Array<ArrayBuffer
     await cache.put(k, new Response(bytes));
     return true;
   } catch (err) {
-    console.warn("tinyasr-web: could not store the model; it will be downloaded again next time.", err);
+    console.warn("tinyasr-web: could not store a download; it will be fetched again next time.", err);
     return false;
   }
 }
@@ -81,6 +85,7 @@ async function download(base: string, a: Asset, cache: Cache | null, signal: Abo
   if (got) onProgress(got, a.bytes);
 
   let failures = 0;
+  let connected = false;
   while (got < a.bytes) {
     signal.throwIfAborted();
     const from = got;
@@ -110,6 +115,7 @@ async function download(base: string, a: Asset, cache: Cache | null, signal: Abo
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
+        connected = true;
         expectData();
         if (got === 0 && (value[0] !== 0x1f || (value.length > 1 && value[1] !== 0x8b))) {
           await reader.cancel();
@@ -135,6 +141,9 @@ async function download(base: string, a: Asset, cache: Cache | null, signal: Abo
       signal.throwIfAborted();
       if (err instanceof TinyAsrError) throw err;
       failures = got > from ? 1 : failures + 1;
+      if (navigator.onLine === false && (!connected || failures >= ATTEMPTS)) {
+        throw new TinyAsrError("offline", `This device is offline, so ${url} could not be downloaded.`, { cause: err });
+      }
       if (failures >= ATTEMPTS) {
         throw new TinyAsrError("download-failed", `Could not download ${url}`, { cause: err });
       }
@@ -232,6 +241,21 @@ export function abortable<T>(p: Promise<T>, signal?: AbortSignal): Promise<T> {
     signal.addEventListener("abort", stop, { once: true });
     p.then(resolve, reject).finally(() => signal.removeEventListener("abort", stop));
   });
+}
+
+export async function saveEngine(name: string, bytes: ArrayBuffer): Promise<void> {
+  const cache = await openCache();
+  if (cache && !(await cache.match(engineKey(name)))) await put(cache, engineKey(name), new Uint8Array(bytes));
+}
+
+export async function savedEngine(name: string): Promise<ArrayBuffer | undefined> {
+  const cache = await openCache();
+  return (await cache?.match(engineKey(name)))?.arrayBuffer();
+}
+
+export async function isEngineStored(name: string): Promise<boolean> {
+  const cache = await openCache();
+  return !!(await cache?.match(engineKey(name))) && isStored(VAD);
 }
 
 export async function isStored(a: Asset): Promise<boolean> {

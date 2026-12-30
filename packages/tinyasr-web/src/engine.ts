@@ -1,7 +1,7 @@
 import { TinyAsrError } from "./errors.js";
 import { MODEL_BASE, PARAGRAPHS, VAD, type Asset, type Pack } from "./manifest.js";
 import type { FromWorker, Request, Update } from "./protocol.js";
-import { abortable, fetchAsset, gunzip, type ByteProgress } from "./store.js";
+import { abortable, fetchAsset, gunzip, isEngineStored, saveEngine, savedEngine, type ByteProgress } from "./store.js";
 
 declare const __WORKER_SOURCE__: string;
 declare const __HELPER_SOURCE__: string;
@@ -34,20 +34,36 @@ const wasmUrl = {
   "tinyasr-mt-relaxed.wasm": () => new URL("./wasm/tinyasr-mt-relaxed.wasm", import.meta.url),
 };
 
-async function fetchWasm(threaded: boolean): Promise<ArrayBuffer> {
-  const name = `tinyasr${threaded ? "-mt" : ""}${WebAssembly.validate(RELAXED) ? "-relaxed" : ""}.wasm` as const;
+const wasmName = (threaded: boolean) =>
+  `tinyasr${threaded ? "-mt" : ""}${WebAssembly.validate(RELAXED) ? "-relaxed" : ""}.wasm` as const;
+
+async function downloadWasm(name: ReturnType<typeof wasmName>): Promise<ArrayBuffer> {
   const url = config.wasmBase ? new URL(name, new URL(config.wasmBase, document.baseURI)) : wasmUrl[name]();
   const fail = (why: string, cause?: unknown) =>
     new TinyAsrError("download-failed", `Could not load the engine from ${url} (${why}). See configure({ wasmBase }).`, {
       cause,
     });
   const r = await fetch(url).catch((err) => {
-    throw fail("network error", err);
+    if (navigator.onLine) throw fail("network error", err);
+    throw new TinyAsrError("offline", `This device is offline, so ${url} could not be downloaded.`, { cause: err });
   });
   if (!r.ok) throw fail(`HTTP ${r.status}`);
   const bytes = await r.arrayBuffer();
   if (new DataView(bytes).getUint32(0) !== 0x0061736d) throw fail("not a WebAssembly file");
   return bytes;
+}
+
+async function fetchWasm(threaded: boolean): Promise<ArrayBuffer> {
+  const name = wasmName(threaded);
+  try {
+    const bytes = await downloadWasm(name);
+    await saveEngine(name, bytes);
+    return bytes;
+  } catch (err) {
+    const saved = await savedEngine(name);
+    if (saved) return saved;
+    throw err;
+  }
 }
 
 interface Pending {
@@ -272,6 +288,10 @@ export function dispose(): void {
   active = null;
   current = null;
   e?.dispose();
+}
+
+export async function isEngineReady(): Promise<boolean> {
+  return !!active || isEngineStored(wasmName(false));
 }
 
 export async function ensurePack(pack: Pack, signal?: AbortSignal, onProgress?: ByteProgress): Promise<void> {
