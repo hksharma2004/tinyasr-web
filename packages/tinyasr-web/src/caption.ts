@@ -1,7 +1,7 @@
 import { toPcm, type AudioSource } from "./audio.js";
 import { engine } from "./engine.js";
 import { TinyAsrError } from "./errors.js";
-import { cues, escapeVtt, group, wordsToSrt, wordsToVtt, type Cue, type Word } from "./format.js";
+import { cues, escapeVtt, fill, group, steps, wordsToSrt, wordsToText, wordsToVtt, type Cue, type Word } from "./format.js";
 import { resolveLanguage } from "./languages.js";
 import type { Pack } from "./manifest.js";
 import { preload, type PreloadOptions } from "./preload.js";
@@ -17,6 +17,8 @@ const OVERLAP = 3;
 const TICK_MS = 200;
 const LOADING_DELAY_MS = 400;
 const NO_END = 1e9;
+const TEXT_WIDTH = 114;
+const RIGHT_TO_LEFT = /^(ar|fa|he|ur|ku-Sorani)\b/;
 
 export interface CaptionOptions {
   lang: string;
@@ -24,6 +26,7 @@ export interface CaptionOptions {
   show?: boolean;
   audio?: AudioSource;
   ahead?: number;
+  wordByWord?: boolean;
   loadingText?: (progress: number) => string;
   onProgress?: PreloadOptions["onProgress"];
   onWords?: (words: Word[]) => void;
@@ -224,7 +227,9 @@ export class Captions {
             if (update.type !== "words") return;
             span.words.push(...update.words.map((w) => ({ ...w, start: w.start + span.from, end: w.end + span.from })));
             ready();
-            this.draw(span, fit(cues(group(span.words)), span.to));
+            const groups = group(span.words);
+            const list = fit(cues(groups), span.to);
+            this.draw(span, this.wordByWord ? list.flatMap((cue, i) => steps(groups[i]!, cue)) : list);
           },
         });
         span.done = true;
@@ -309,11 +314,16 @@ export class Captions {
     } finally {
       await recognizer.stop();
       sound.release();
+      if (!signal.aborted) this.drawHeard(heard, [], true);
     }
     if (failure) throw failure;
   }
 
-  private drawHeard(heard: Heard, partial: Word[]): void {
+  private get wordByWord(): boolean {
+    return this.options.wordByWord ?? true;
+  }
+
+  private drawHeard(heard: Heard, partial: Word[], finished = false): void {
     const final = heard.words.length - heard.settledWords;
     const open = [...heard.words.slice(heard.settledWords), ...partial].filter((w) => w.text.trim());
     const groups = group(open);
@@ -322,15 +332,19 @@ export class Captions {
     if (!last) return this.draw(heard, [], heard.settledCues);
     last.end = Math.max(last.end, this.media.currentTime + HOLD);
     this.forget(heard, list[0]!.start, last.end);
-    this.draw(heard, list, heard.settledCues);
 
     let count = 0;
-    for (const g of groups.slice(0, -1)) {
-      count += g.length;
-      if (count >= final) break;
-      heard.settledWords += g.length;
-      heard.settledCues++;
-    }
+    let settled = groups.slice(0, -1).filter((g) => (count += g.length) < final).length;
+    if (finished) settled = groups.length;
+    const done = list
+      .slice(0, settled)
+      .flatMap((cue, i) => (this.wordByWord ? steps(groups[i]!, cue) : [cue]));
+    const growing = list
+      .slice(settled)
+      .map((cue, i) => (this.wordByWord ? { ...cue, text: fill(wordsToText(groups[settled + i]!)) } : cue));
+    this.draw(heard, [...done, ...growing], heard.settledCues);
+    heard.settledCues += done.length;
+    for (const g of groups.slice(0, settled)) heard.settledWords += g.length;
   }
 
   private forget(current: Heard, from: number, to: number): void {
@@ -351,7 +365,7 @@ export class Captions {
       const escaped = escapeVtt(text);
       const cue = stretch.cues[from + i];
       if (!cue) {
-        stretch.cues[from + i] = this.show(start, end, escaped);
+        stretch.cues[from + i] = this.place(this.show(start, end, escaped));
         return;
       }
       if (cue.startTime !== start) cue.startTime = start;
@@ -359,6 +373,18 @@ export class Captions {
       if (cue.text !== escaped) cue.text = escaped;
     });
     for (const cue of stretch.cues.splice(from + list.length)) this.track.removeCue(cue);
+  }
+
+  private place(cue: VTTCue): VTTCue {
+    if (!this.wordByWord) return cue;
+    const { videoWidth: width = 0, videoHeight: height = 0 } = this.media as HTMLVideoElement;
+    const shape = width && height ? Math.min(width, height) / width : 9 / 16;
+    const edge = Math.max(5, Math.round((100 - TEXT_WIDTH * shape) / 2));
+    const rtl = RIGHT_TO_LEFT.test(this.lang);
+    cue.align = rtl ? "right" : "left";
+    cue.position = rtl ? 100 - edge : edge;
+    cue.size = 100 - 2 * edge;
+    return cue;
   }
 
   private show(start: number, end: number, text: string): VTTCue {

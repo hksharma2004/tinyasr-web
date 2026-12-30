@@ -21,6 +21,7 @@ const LINE = 42;
 const MAX_CHARS = LINE * 2;
 const MAX_SECONDS = 6;
 const PAUSE = 0.8;
+const SHORTEST_STEP = 0.08;
 const SENTENCE_END = /[.?!…。？！।۔؟]["'”’»)]*$/;
 
 export function group(words: readonly Word[]): Word[][] {
@@ -54,6 +55,28 @@ export function cues(groups: readonly Word[][]): Cue[] {
     const end = Math.max(start + 0.1, Math.min(next, Math.max(g.at(-1)!.end + 0.4, start + 1)));
     return { start, end, text: wrap(wordsToText(g)) };
   });
+}
+
+export function fill(text: string): string {
+  if (text.length <= LINE) return text;
+  const at = text.lastIndexOf(" ", LINE);
+  return at < 0 ? text : `${text.slice(0, at)}\n${text.slice(at + 1)}`;
+}
+
+export function steps(words: readonly Word[], { start, end }: Cue): Cue[] {
+  const text = fill(wordsToText(words));
+  const list: Cue[] = [];
+  words.forEach((word, i) => {
+    const shown = text.slice(0, wordsToText(words.slice(0, i + 1)).length);
+    const last = list.at(-1);
+    if (last && word.start - last.start < SHORTEST_STEP) {
+      last.text = shown;
+      return;
+    }
+    if (last) last.end = word.start;
+    list.push({ start: last ? word.start : start, end, text: shown });
+  });
+  return list.filter((step) => step.start < end);
 }
 
 function wrap(text: string): string {

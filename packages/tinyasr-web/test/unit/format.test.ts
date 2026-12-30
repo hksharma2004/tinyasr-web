@@ -1,5 +1,5 @@
 import { expect, it } from "vitest";
-import { wordsToSrt, wordsToText, wordsToVtt, type Word } from "../../src/format.js";
+import { cues, group, steps, wordsToSrt, wordsToText, wordsToVtt, type Word } from "../../src/format.js";
 
 const say = (text: string, from = 0, step = 0.4): Word[] =>
   text.split(" ").map((t, i) => ({ text: t, start: from + i * step, end: from + i * step + 0.2 }));
@@ -43,4 +43,22 @@ it("keeps subtitles short and never overlapping", () => {
 
 it("escapes markup in WebVTT", () => {
   expect(wordsToVtt(say("a<b> & c"))).toBe("WEBVTT\n\n00:00:00.000 --> 00:00:01.400\na&lt;b&gt; &amp; c\n");
+});
+
+it("adds words to a caption when they are spoken, without moving the others", () => {
+  const words = say("one two three four five six seven eight nine ten eleven", 10);
+  const groups = group(words);
+  const list = cues(groups).flatMap((cue, i) => steps(groups[i]!, cue));
+  expect(list[0]).toMatchObject({ start: 10, text: "one" });
+  expect(list[2]!.start).toBe(words[2]!.start);
+  list.slice(1).forEach((c, i) => {
+    expect(c.start).toBe(list[i]!.end);
+    expect(c.text.startsWith(list[i]!.text)).toBe(true);
+  });
+  expect(list.at(-1)!.text.replace("\n", " ")).toBe(wordsToText(words));
+  const joined = [...say("你", 1), { text: "好", start: 1.4, end: 1.6, join: true }, { text: "吗", start: 1.42, end: 1.7, join: true }];
+  expect(steps(joined, { start: 1, end: 3, text: "" })).toEqual([
+    { start: 1, end: 1.4, text: "你" },
+    { start: 1.4, end: 3, text: "你好吗" },
+  ]);
 });

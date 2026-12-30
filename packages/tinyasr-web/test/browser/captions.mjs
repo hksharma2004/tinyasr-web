@@ -66,6 +66,12 @@ export const captions = {
         cues: cuesOf(track),
         vtt: captions.vtt,
         srt: captions.srt,
+        phrases: await (async () => {
+          captions.remove();
+          const plain = asr.caption(video, { lang: "en", label: "Phrases", show: true, wordByWord: false });
+          await until(() => plain.words.at(-1)?.end > video.duration - 3);
+          return cuesOf(plain.track);
+        })(),
       };
     });
     assert.deepEqual(r.before, { mode: "disabled", label: "English (auto)", kind: "captions", language: "en" });
@@ -77,6 +83,9 @@ export const captions = {
     const starts = r.whole.map((w) => w.start);
     const off = r.words.filter((w) => Math.min(...starts.map((s) => Math.abs(s - w.start))) > 0.3).length;
     assert(off <= r.words.length * 0.05, `${off} of ${r.words.length} words are at the wrong time`);
+    const late = r.words.filter((w) => !r.cues.some((c) => c.start <= w.start + 0.09 && c.end > w.start && c.text.includes(w.text)));
+    assert.deepEqual(late.map((w) => w.text), [], "words that were not on screen when spoken");
+    assert(r.phrases.length < r.cues.length / 3, `${r.phrases.length} phrases, ${r.cues.length} steps`);
     assert.match(r.vtt, /^WEBVTT\n\n00:00/);
     assert.match(r.srt, /^1\n00:00/);
   },

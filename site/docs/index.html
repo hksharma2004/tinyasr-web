@@ -197,7 +197,7 @@ caption(document.querySelector("video"), { lang: "en" });</code></pre></div>
           </p>
           <h3>Without a build step</h3>
           <div class="sample"><pre><code data-name="caption-html">&lt;script type="module"&gt;
-  import { caption } from "https://cdn.jsdelivr.net/npm/tinyasr-web@0.4/dist/index.js";
+  import { caption } from "https://cdn.jsdelivr.net/npm/tinyasr-web@0.5/dist/index.js";
 
   for (const video of document.querySelectorAll("video")) {
     caption(video, { lang: "en" });
@@ -206,8 +206,8 @@ caption(document.querySelector("video"), { lang: "en" });</code></pre></div>
           <h3>How it hears the video</h3>
           <ul>
             <li>
-              <strong>Video files</strong> up to 30 minutes and 100 MB are read ahead, so captions are ready before the words
-              are spoken. This works with the sound off, and after skipping. The file is downloaded a second time unless the
+              <strong>Video files</strong> up to 30 minutes and 100 MB are read ahead, so each word appears as it is
+              spoken. This works with the sound off, and after skipping. The file is downloaded a second time unless the
               browser has it cached. For large videos, pass a small sound-only copy as <code>audio</code>.
             </li>
             <li>
@@ -227,6 +227,7 @@ caption(document.querySelector("video"), { lang: "en" });</code></pre></div>
                 <tr><th scope="row"><code>label</code></th><td>The name in the captions menu.</td></tr>
                 <tr><th scope="row"><code>audio</code></th><td>A URL or <code>Blob</code> with the same sound, read instead of the video. It has no size limit.</td></tr>
                 <tr><th scope="row"><code>ahead</code></th><td>How many seconds to prepare ahead of the viewer. 120 by default. Use <code>Infinity</code> to caption the whole file.</td></tr>
+                <tr><th scope="row"><code>wordByWord</code></th><td>Words appear as they are spoken. Set to <code>false</code> to show whole phrases at once.</td></tr>
                 <tr><th scope="row"><code>loadingText</code></th><td>A function that gets the progress from 0 to 1 and returns the text shown while captions get ready.</td></tr>
                 <tr><th scope="row"><code>onWords</code></th><td>Called with each new group of words.</td></tr>
                 <tr><th scope="row"><code>onProgress</code></th><td>Called with <code>{ phase, progress }</code> while the language downloads.</td></tr>
