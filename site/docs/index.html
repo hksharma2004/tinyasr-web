@@ -11,6 +11,7 @@
     <link rel="canonical" href="https://asr.harsh1.me/docs/" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
     <script type="module" src="/src/docs.js"></script>
   </head>
   <body>
@@ -258,8 +259,31 @@ configure({ modelBase: "/models/" });</code></pre></div>
             Audio and text stay in the browser. The only outside request is the model download from Hugging Face, which sees
             the visitor's IP address, as any website does. Host the models yourself to avoid that.
           </p>
+          <h3>Offline</h3>
           <p>
-            Once a language is downloaded, transcription works without a connection for as long as the page stays open.
+            Once a language is downloaded, everything the package needs is on the device. Your own page needs a service worker
+            to open without a connection, as <a href="/">the demo</a> does.
+          </p>
+          <p>
+            Check on every start, not only the first, because browsers can delete saved files:
+          </p>
+          <div class="sample"><pre><code data-name="offline">import { isDownloaded } from "tinyasr-web";
+
+if (!(await isDownloaded("en")) &amp;&amp; !navigator.onLine) {
+  message.textContent = "Connect once to download English.";
+}</code></pre></div>
+          <p>
+            If a download is needed while the device is offline, calls fail right away with the code <code>offline</code>.
+          </p>
+          <h3>Safari can delete downloads</h3>
+          <p>
+            Safari clears a site's saved files after seven days of browser use without a click or tap on that site. Other
+            browsers may do it when the disk is nearly full. You can ask the browser to keep them:
+          </p>
+          <div class="sample"><pre><code data-name="persist">const kept = await navigator.storage.persist();</code></pre></div>
+          <p>
+            Firefox asks the user. Chrome and Safari decide by themselves, and Safari is more likely to agree when the site was
+            added to the Home Screen or Dock.
           </p>
         </section>
 
@@ -320,6 +344,7 @@ try {
                 <tr><th scope="row"><code>microphone-lost</code></th><td>The microphone was unplugged or turned off while listening. Arrives as an <code>error</code> event.</td></tr>
                 <tr><th scope="row"><code>unsupported-language</code></th><td>There is no model for that language code.</td></tr>
                 <tr><th scope="row"><code>decode-failed</code></th><td>The browser can't read the file, or it has no audio.</td></tr>
+                <tr><th scope="row"><code>offline</code></th><td>The device has no connection and a model or the engine isn't saved on it.</td></tr>
                 <tr><th scope="row"><code>download-failed</code></th><td>A model, engine or audio file couldn't be downloaded.</td></tr>
                 <tr><th scope="row"><code>checksum-mismatch</code></th><td>A downloaded model is damaged or is a different version.</td></tr>
                 <tr><th scope="row"><code>engine-failed</code></th><td>The recognizer crashed or was disposed. The next call starts a new one.</td></tr>

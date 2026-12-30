@@ -1,5 +1,6 @@
 import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wordsToVtt } from "tinyasr-web";
 import { all, find, htmlLang } from "./names.js";
+import { keepDownloads, workOffline } from "./offline.js";
 import "./style.css";
 
 const $ = (id) => document.getElementById(id);
@@ -21,7 +22,11 @@ const MESSAGES = {
   "decode-failed": "This browser can't read that file. Try an MP3, M4A or WAV.",
   "download-failed": "The language download stopped. Check your connection and try again; it continues from where it stopped.",
 };
-const explain = (err) => MESSAGES[err.code] ?? err.message;
+const needsInternet = () => {
+  const { english, megabytes } = find(lang);
+  return `${english} isn't on this device yet. Connect to the internet once to download it (${megabytes} MB).`;
+};
+const explain = (err) => (err.code === "offline" ? needsInternet() : (MESSAGES[err.code] ?? err.message));
 const say = (text) => {
   $("status").ariaLive = "polite";
   $("status").textContent = text;
@@ -73,8 +78,11 @@ function addFinal(piece) {
 }
 
 async function ready() {
+  const asked = lang;
   const { english, megabytes, tested } = find(lang);
   const saved = await isDownloaded(lang).catch(() => false);
+  if (lang !== asked || mode !== "idle") return;
+  if (!saved && !navigator.onLine) return say(needsInternet());
   const size = saved ? `${english} is ready on this device.` : `${english} needs a ${megabytes} MB download, the first time only.`;
   say(tested ? size : `${size} I haven't tested this language yet.`);
 }
@@ -93,6 +101,7 @@ async function choose(code) {
 const track = ({ phase, progress }) => {
   if (phase === "download" && progress === 1) {
     showProgress(null);
+    keepDownloads();
     return say("Getting ready.");
   }
   showProgress(progress);
@@ -249,6 +258,11 @@ $("copy").onclick = async () => {
   setTimeout(() => ($("copy").textContent = "Copy"), 1500);
 };
 
+for (const change of ["online", "offline"]) {
+  addEventListener(change, () => mode === "idle" && !words.length && ready());
+}
+
 const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages.map((l) => l.split("-")[0])];
 setMode("idle");
 choose(wanted.find((code) => code && find(code)) ?? "en");
+workOffline();
