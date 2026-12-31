@@ -42,7 +42,7 @@
           <video id="video" playsinline hidden></video>
           <canvas></canvas>
           <button id="empty" class="empty">
-            <span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4a.8.8 0 0 0-1.2.7z" /></svg></span>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.5V4.5M7.5 9 12 4.5 16.5 9M4.5 15.5v3a1.5 1.5 0 0 0 1.5 1.5h12a1.5 1.5 0 0 0 1.5-1.5v-3" /></svg>
             <span>Choose a video<span class="mouse"> or drop one here</span></span>
           </button>
           <span class="spinner"></span>
@@ -75,7 +75,7 @@
           </div>
         </div>
         <div class="bar">
-          <button id="open">Choose a video</button>
+          <button id="open" hidden>Choose another</button>
           <input id="file" type="file" accept="video/*,audio/*" hidden />
           <div id="exports" class="exports" hidden>
             <button data-save="srt" title="Save as SRT subtitles">Save SRT</button>

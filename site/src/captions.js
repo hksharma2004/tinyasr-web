@@ -92,7 +92,7 @@ async function play(next) {
   address = URL.createObjectURL(file);
   name = file.name.replace(/\.[^.]+$/, "");
   $("empty").hidden = true;
-  $("open").textContent = "Choose another";
+  $("open").hidden = false;
   player.open(address);
   say("Getting captions ready.");
   if (file.type.startsWith("video/")) {
