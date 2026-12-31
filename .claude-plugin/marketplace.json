@@ -1,0 +1,19 @@
+{
+  "name": "tinyasr-web",
+  "description": "On-device speech to text for web apps",
+  "owner": {
+    "name": "Harsh Sharma",
+    "url": "https://github.com/hksharma2004"
+  },
+  "plugins": [
+    {
+      "name": "tinyasr-web",
+      "source": "./packages/tinyasr-web",
+      "description": "Teaches Claude to add live dictation, file transcription, video captions and SpeechRecognition with tinyasr-web",
+      "homepage": "https://asr.harsh1.me/docs/#agents",
+      "license": "Apache-2.0",
+      "strict": false,
+      "skills": ["./skills/tinyasr-web"]
+    }
+  ]
+}

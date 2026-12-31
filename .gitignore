@@ -4,3 +4,4 @@ dist/
 *.tgz
 *.md
 !README.md
+!packages/tinyasr-web/skills/**/*.md

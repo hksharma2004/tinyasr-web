@@ -68,6 +68,21 @@ Listening.applyPolyfill(SpeechRecognition);
 
 [What's different from the browser's version](https://asr.harsh1.me/docs/#existing)
 
+## AI coding agents
+
+Give your coding agent the skill for this package, so it uses the right functions and options:
+
+| Agent | Add the skill |
+| --- | --- |
+| Claude Code | `/plugin install tinyasr-web --marketplace hksharma2004/tinyasr-web` |
+| Codex | `npx skills add hksharma2004/tinyasr-web -a codex` |
+| Cursor | `npx skills add hksharma2004/tinyasr-web -a cursor` |
+| Devin | `npx skills add hksharma2004/tinyasr-web -a devin` |
+
+Codex, Cursor and Devin read it from `.agents/skills`. Commit that folder so Devin's cloud sessions and your team get it too.
+
+Then ask in plain words, like "Add voice typing to the notes textarea with tinyasr-web."
+
 ## Good to know
 
 - Each language is a download of about 35 MB, the first time only. The browser keeps it, and it then works offline.

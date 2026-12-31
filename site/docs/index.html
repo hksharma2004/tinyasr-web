@@ -37,6 +37,7 @@
           <summary>On this page</summary>
           <ul>
             <li><a href="#start">Get started</a></li>
+            <li><a href="#agents">AI coding agents</a></li>
             <li><a href="#live">Live microphone</a></li>
             <li><a href="#files">Audio and video files</a></li>
             <li><a href="#captions">Video captions</a></li>
@@ -70,6 +71,36 @@ console.log(text);</code></pre></div>
             The first call downloads the language, about 35 MB. The browser keeps it, so later calls start quickly. TypeScript
             types are included.
           </p>
+        </section>
+
+        <section id="agents" aria-labelledby="agents-title">
+          <h2 id="agents-title">AI coding agents</h2>
+          <p>
+            A skill teaches your coding agent this package, so it uses the right functions and options. It's one folder in the
+            open Agent Skills format, and each agent adds it its own way:
+          </p>
+          <div class="scroll">
+            <table>
+              <thead>
+                <tr><th scope="col">Agent</th><th scope="col">Add the skill</th></tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Claude Code</th><td><code>/plugin install tinyasr-web --marketplace hksharma2004/tinyasr-web</code></td></tr>
+                <tr><th scope="row">Codex</th><td><code>npx skills add hksharma2004/tinyasr-web -a codex</code></td></tr>
+                <tr><th scope="row">Cursor</th><td><code>npx skills add hksharma2004/tinyasr-web -a cursor</code></td></tr>
+                <tr><th scope="row">Devin</th><td><code>npx skills add hksharma2004/tinyasr-web -a devin</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+          <p>
+            Codex, Cursor and Devin read it from <code>.agents/skills</code>. Commit that folder so Devin's cloud sessions and
+            your team get it too. The skill covers the microphone, files, captions, React, replacing SpeechRecognition, errors
+            and hosting, and a copy for the version you installed is in <code>node_modules/tinyasr-web/skills</code>.
+          </p>
+          <p>Then ask in plain words:</p>
+          <div class="sample"><pre><code data-name="ask-react">Add voice typing to the notes textarea with tinyasr-web.</code></pre></div>
+          <div class="sample"><pre><code data-name="ask-captions">Caption the video on this page with tinyasr-web.</code></pre></div>
+          <div class="sample"><pre><code data-name="ask-speech">Switch our webkitSpeechRecognition code to tinyasr-web.</code></pre></div>
         </section>
 
         <section id="live" aria-labelledby="live-title">
