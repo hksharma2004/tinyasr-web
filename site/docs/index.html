@@ -58,6 +58,23 @@
         <h1>Docs</h1>
         <p class="lead">Add speech to text to your web app.</p>
 
+        <div class="onboard">
+          <div>
+            <p class="onboard-title">Onboard your agent</p>
+            <p>Paste it into Claude Code, Codex, Cursor or Devin to set up <span class="nowrap">tinyasr-web</span> in your project.</p>
+          </div>
+          <button type="button" id="onboard">
+            <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 3.5v-.5A1.5 1.5 0 0 0 9 1.5H4A1.5 1.5 0 0 0 2.5 3v5A1.5 1.5 0 0 0 4 9.5h.5" /></svg>
+            <span>Copy prompt</span>
+          </button>
+          <template id="onboard-prompt">Set up tinyasr-web in this project. It adds speech to text that runs in the browser, with no server or API key.
+
+1. Install it: npm install tinyasr-web
+2. Read node_modules/tinyasr-web/skills/tinyasr-web/SKILL.md and follow it for all tinyasr-web code. Open its references folder when you need the full API, error codes, hosting or language codes.
+3. Keep the skill for later sessions: copy the node_modules/tinyasr-web/skills/tinyasr-web folder into .claude/skills/ if you are Claude Code, or into .agents/skills/ if you are Codex, Cursor, Devin or another agent.
+4. Ask me what to build: live dictation, an audio or video file to text with subtitles, captions on a video, voice typing in React, or replacing the browser's SpeechRecognition. Also ask which language. Don't write feature code until I answer.</template>
+        </div>
+
         <section id="start" aria-labelledby="start-title">
           <h2 id="start-title">Get started</h2>
           <p>tinyasr-web turns speech into text inside the browser. There is no API key and nothing to run on a server.</p>

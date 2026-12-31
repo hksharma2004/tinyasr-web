@@ -8,6 +8,13 @@ const $ = (id) => document.getElementById(id);
 
 addCopyButtons();
 
+$("onboard").onclick = async () => {
+  const label = $("onboard").querySelector("span");
+  await navigator.clipboard.writeText($("onboard-prompt").content.textContent);
+  label.textContent = "Copied";
+  setTimeout(() => (label.textContent = "Copy prompt"), 1500);
+};
+
 for (const l of all) {
   const row = $("languages-list").insertRow();
   const name = document.createElement("th");
