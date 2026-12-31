@@ -2,6 +2,7 @@ import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wo
 import { all, find, htmlLang } from "./names.js";
 import { keepDownloads, workOffline } from "./offline.js";
 import { downloadNote, fillPicker, markSaved } from "./picker.js";
+import { showStars } from "./stars.js";
 import "./style.css";
 
 const $ = (id) => document.getElementById(id);
@@ -265,3 +266,4 @@ setMode("idle");
 choose(wanted.find((code) => code && find(code)) ?? "en");
 addEventListener("focus", () => markSaved($("lang"), $("wall")));
 workOffline();
+showStars();
