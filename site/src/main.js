@@ -1,6 +1,7 @@
 import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wordsToVtt } from "tinyasr-web";
 import { all, find, htmlLang } from "./names.js";
 import { keepDownloads, workOffline } from "./offline.js";
+import { downloadNote, fillPicker, markSaved } from "./picker.js";
 import "./style.css";
 
 const $ = (id) => document.getElementById(id);
@@ -46,6 +47,7 @@ function setMode(next) {
   $("open").disabled = next !== "idle" && next !== "file";
   for (const control of [$("lang"), ...$("wall").querySelectorAll("button")]) control.disabled = next !== "idle";
   if (next === "idle") showProgress(null);
+  if (next === "idle" || next === "listening") markSaved($("lang"), $("wall"));
   if (next !== "listening") clearInterval(timer);
   $("exports").hidden = !words.length || next === "listening" || next === "stopping";
 }
@@ -79,11 +81,10 @@ function addFinal(piece) {
 
 async function ready() {
   const asked = lang;
-  const { english, megabytes } = find(lang);
   const saved = await isDownloaded(lang).catch(() => false);
   if (lang !== asked || mode !== "idle") return;
   if (!saved && !navigator.onLine) return say(needsInternet());
-  say(saved ? `${english} is ready on this device.` : `${english} needs a ${megabytes} MB download, the first time only.`);
+  say(saved ? `${find(lang).english} is ready on this device.` : downloadNote(lang));
 }
 
 async function choose(code) {
@@ -202,9 +203,7 @@ function save(kind) {
   setTimeout(() => URL.revokeObjectURL(link.href), 10000);
 }
 
-for (const l of all) {
-  $("lang").append(new Option(l.english === l.own ? l.english : `${l.english} (${l.own})`, l.code));
-}
+fillPicker($("lang"));
 
 for (const l of all.filter((l) => !l.variant)) {
   const button = document.createElement("button");
@@ -264,4 +263,5 @@ for (const change of ["online", "offline"]) {
 const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.languages.map((l) => l.split("-")[0])];
 setMode("idle");
 choose(wanted.find((code) => code && find(code)) ?? "en");
+addEventListener("focus", () => markSaved($("lang"), $("wall")));
 workOffline();
