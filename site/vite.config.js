@@ -38,6 +38,7 @@ export default {
   plugins: [serviceWorker()],
   build: {
     target: "es2022",
+    assetsDir: "files",
     rolldownOptions: { input: ["index.html", "docs/index.html", "captions/index.html"] },
   },
 };
