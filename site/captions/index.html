@@ -4,7 +4,7 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Captions for any video: tinyASR[web]</title>
-    <meta name="description" content="Add captions to a video in your browser. Free and private: the video stays on your device." />
+    <meta name="description" content="Add captions to a video in your browser and save it with them. Free and private: the video stays on your device." />
     <meta property="og:site_name" content="tinyASR[web]" />
     <meta property="og:title" content="Captions for any video" />
     <meta property="og:description" content="Free and private: the video stays on your device." />
@@ -31,24 +31,57 @@
 
     <main class="watch">
       <h1>Captions for any video</h1>
-      <p class="lead">Open a video and read along. It stays on this device.</p>
+      <p class="lead">Read along, then save the video with its captions. It stays on this device.</p>
 
       <section id="tool" class="tool" aria-label="Captioned video">
         <div class="bar">
           <label for="lang">Spoken language</label>
           <select id="lang"></select>
         </div>
-        <div class="screen">
-          <p id="empty" class="empty">Your video plays here.<span class="mouse"> You can also drop one.</span></p>
-          <video id="video" controls playsinline hidden></video>
+        <div id="player" class="player">
+          <video id="video" playsinline hidden></video>
+          <canvas></canvas>
+          <button id="empty" class="empty">
+            <span class="round"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4a.8.8 0 0 0-1.2.7z" /></svg></span>
+            <span>Choose a video<span class="mouse"> or drop one here</span></span>
+          </button>
+          <span class="spinner"></span>
+          <button data-part="start" class="round" aria-label="Play"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4a.8.8 0 0 0-1.2.7z" /></svg></button>
+          <span data-part="note" class="note" aria-hidden="true"></span>
+          <div data-part="peek" class="peek" hidden><video muted playsinline preload="auto"></video><span></span></div>
+          <div class="controls">
+            <input data-part="seek" type="range" min="0" max="1" step="any" value="0" aria-label="Position" />
+            <div class="buttons">
+              <button data-part="play" aria-label="Play"><svg class="when-paused" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M7 4.6v14.8a.8.8 0 0 0 1.2.7l12-7.4a.8.8 0 0 0 0-1.4l-12-7.4a.8.8 0 0 0-1.2.7z" /></svg><svg class="when-playing" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M6 4.5h4v15H6zM14 4.5h4v15h-4z" /></svg></button>
+              <button data-part="back" title="Back 10 seconds (j)" aria-label="Back 10 seconds (j)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7.5 7.5 0 1 1-7.2 5.4" /><path d="M12.4 1.8 9 5l3.4 3.2" /><text x="12" y="15.6">10</text></svg></button>
+              <button data-part="forward" title="Forward 10 seconds (l)" aria-label="Forward 10 seconds (l)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5a7.5 7.5 0 1 0 7.2 5.4" /><path d="M11.6 1.8 15 5l-3.4 3.2" /><text x="12" y="15.6">10</text></svg></button>
+              <div class="sound">
+                <button data-part="mute" aria-label="Mute"><svg class="when-loud" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9.2v5.6h3.8L12 19V5L6.8 9.2z" /><path d="M15.2 9a4.2 4.2 0 0 1 0 6M17.8 6.3a8 8 0 0 1 0 11.4" /></svg><svg class="when-muted" viewBox="0 0 24 24" aria-hidden="true"><path class="solid" d="M3 9.2v5.6h3.8L12 19V5L6.8 9.2z" /><path d="m15.5 9.5 5 5M20.5 9.5l-5 5" /></svg></button>
+                <input data-part="volume" type="range" min="0" max="1" step="0.05" value="1" aria-label="Volume" />
+              </div>
+              <span data-part="time" class="time"></span>
+              <button data-part="speed" class="speed" aria-label="Speed" title="Speed" aria-haspopup="menu" aria-expanded="false">1×</button>
+              <button data-part="captions" aria-label="Captions" title="Captions (c)" aria-haspopup="menu" aria-expanded="false"><span class="badge">CC</span></button>
+              <button data-part="full" aria-label="Full screen"><svg class="when-small" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" /></svg><svg class="when-full" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5" /></svg></button>
+            </div>
+          </div>
+          <div data-part="speeds" class="menu" hidden>
+            <p>Speed</p>
+            <div role="menu" aria-label="Speed"></div>
+          </div>
+          <div data-part="tracks" class="menu" hidden>
+            <p>Captions</p>
+            <div role="menu" aria-label="Captions"></div>
+          </div>
         </div>
         <div class="bar">
-          <button id="open" class="main">Choose a video</button>
+          <button id="open">Choose a video</button>
           <input id="file" type="file" accept="video/*,audio/*" hidden />
           <div id="exports" class="exports" hidden>
             <button data-save="srt" title="Save as SRT subtitles">Save SRT</button>
             <button data-save="vtt" title="Save as VTT subtitles">Save VTT</button>
           </div>
+          <button id="save" class="main" hidden>Save video</button>
         </div>
       </section>
       <p id="status" class="status" role="status"></p>

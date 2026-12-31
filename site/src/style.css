@@ -211,6 +211,16 @@ h3 {
   text-underline-offset: 0.25em;
 }
 
+#wall .saved::after {
+  content: "✓" / "";
+  display: inline-block;
+  margin-left: 0.2em;
+  font-size: 0.7em;
+  font-weight: 700;
+  color: var(--orange);
+  -webkit-text-stroke: 0;
+}
+
 .lead {
   margin-top: 0.5rem;
   color: var(--soft);
@@ -314,12 +324,12 @@ select {
   border-block: 1px solid var(--line);
 }
 
-.empty,
+.sheet .empty,
 .draft {
   color: var(--soft);
 }
 
-.empty {
+.sheet .empty {
   font-size: 1rem;
 }
 
@@ -372,26 +382,442 @@ progress::-moz-progress-bar {
   flex: none;
 }
 
-.screen {
-  display: grid;
-  place-items: center;
+.watch .tool {
+  border: 0;
+}
+
+.watch .bar {
+  padding-inline: 0;
+}
+
+.watch .bar label {
+  padding-left: 0;
+}
+
+.player {
+  position: relative;
   aspect-ratio: 16 / 9;
-  max-height: 65dvh;
+  max-height: 72dvh;
   width: 100%;
-  border-block: 1px solid var(--line);
+  overflow: hidden;
+  color: #fff;
+  background: #dcebe8 url("/scene.svg") center / cover;
+  border-radius: 0.9rem;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-.screen .empty {
-  padding: 1rem;
-  text-align: center;
+.player.open {
+  background: #000;
 }
 
-.screen video {
+.player.open:not(.awake) {
+  cursor: none;
+}
+
+.player > video {
+  display: block;
   width: 100%;
   height: 100%;
-  min-height: 0;
   object-fit: contain;
+  touch-action: manipulation;
+}
+
+.player:fullscreen {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+.player:-webkit-full-screen {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+  border-radius: 0;
+}
+
+.player canvas {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+.player.awake canvas {
+  transform: translateY(min(0px, var(--below, 0px) - 5.6rem));
+}
+
+.player button {
+  min-height: 0;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+}
+
+.player :focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: -2px;
+}
+
+.player svg {
+  display: block;
+  width: 1.6rem;
+  height: 1.6rem;
+  fill: none;
+  stroke: currentcolor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.player svg .solid {
+  fill: currentcolor;
+  stroke-width: 0;
+}
+
+.player svg text {
+  font-size: 7.4px;
+  font-weight: 700;
+  text-anchor: middle;
+  fill: currentcolor;
+  stroke: none;
+}
+
+.player .empty {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9rem;
+  width: 100%;
+  font-size: 1.05rem;
+  font-weight: 600;
+  color: #fff;
+  text-shadow: 0 1px 10px rgb(10 30 45 / 0.75);
+  border-radius: inherit;
+}
+
+.tool.drop .player {
+  outline: 3px solid var(--orange);
+  outline-offset: 3px;
+}
+
+.watch .tool.drop {
+  background: none;
+}
+
+.player .round {
+  display: grid;
+  place-items: center;
+  width: 4.25rem;
+  height: 4.25rem;
+  color: var(--text);
+  background: #fff;
+  border-radius: 50%;
+  transition: transform 150ms ease-out;
+}
+
+.player .round svg {
+  width: 1.9rem;
+  height: 1.9rem;
+}
+
+:is(.empty:hover, .player) .round:hover,
+.empty:hover .round {
+  transform: scale(1.05);
+}
+
+.player [data-part="start"] {
+  position: absolute;
+  inset: 0;
+  display: none;
+  margin: auto;
+}
+
+.player.open.fresh:not(.waiting) [data-part="start"] {
+  display: grid;
+}
+
+.spinner {
+  position: absolute;
+  inset: 0;
+  display: none;
+  width: 3rem;
+  height: 3rem;
+  margin: auto;
+  border: 3px solid rgb(255 255 255 / 0.3);
+  border-top-color: #fff;
+  border-radius: 50%;
+  pointer-events: none;
+  animation: turn 800ms linear infinite;
+}
+
+.player.waiting .spinner {
+  display: block;
+}
+
+@keyframes turn {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+.note {
+  position: absolute;
+  top: 12%;
+  left: 50%;
+  padding: 0.35rem 0.9rem;
+  font-weight: 600;
+  background: rgb(12 14 18 / 0.72);
+  border-radius: 2rem;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 200ms;
+  pointer-events: none;
+}
+
+.note.on {
+  opacity: 1;
+}
+
+.controls {
+  position: absolute;
+  inset: auto 0 0;
+  padding: 3.5rem 1.1rem 0.7rem;
+  background: linear-gradient(transparent, rgb(6 10 16 / 0.8));
+  opacity: 0;
+  transition: opacity 200ms;
+  pointer-events: none;
+}
+
+.player.awake .controls {
+  opacity: 1;
+}
+
+.player:not(.open) .controls {
+  display: none;
+}
+
+.controls > * {
+  pointer-events: auto;
+}
+
+.player:not(.awake) .controls > * {
+  pointer-events: none;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-inline: -0.5rem;
+}
+
+.buttons button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-width: 2.6rem;
+  height: 2.6rem;
+  border-radius: 0.5rem;
+}
+
+@media (hover: hover) {
+  .buttons button:hover {
+    background: rgb(255 255 255 / 0.14);
+  }
+}
+
+.player:not(.paused) .when-paused,
+.player.paused .when-playing,
+.player:not(.muted) .when-muted,
+.player.muted .when-loud,
+.player:not(.full) .when-full,
+.player.full .when-small {
+  display: none;
+}
+
+.time {
+  margin: 0 auto 0 0.5rem;
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.player .speed {
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.badge {
+  padding: 0.12rem 0.32rem;
+  font-size: 0.8rem;
+  font-weight: 750;
+  line-height: 1.25;
+  border-radius: 0.25rem;
+  box-shadow: inset 0 0 0 1.6px #fff;
+}
+
+.captioned .badge {
+  color: #10151c;
+  background: #fff;
+}
+
+.player input[type="range"] {
+  --thumb: 0.85rem;
+  display: block;
+  width: 100%;
+  height: 1.4rem;
+  margin: 0;
+  appearance: none;
+  background: none;
+  border-radius: 0.3rem;
+  cursor: pointer;
+  touch-action: none;
+}
+
+.player input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(#fff, #fff) 0 / calc(var(--at, 0) * (100% - var(--thumb)) + var(--thumb) / 2) 100% no-repeat rgb(255 255 255 / 0.38);
+  border-radius: 2px;
+}
+
+.player input::-webkit-slider-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  margin-top: calc(2px - var(--thumb) / 2);
+  appearance: none;
+  background: #fff;
+  border-radius: 50%;
+}
+
+.player input::-moz-range-track {
+  height: 4px;
+  background: rgb(255 255 255 / 0.38);
+  border-radius: 2px;
+}
+
+.player input::-moz-range-progress {
+  height: 4px;
+  background: #fff;
+  border-radius: 2px;
+}
+
+.player input::-moz-range-thumb {
+  width: var(--thumb);
+  height: var(--thumb);
+  background: #fff;
+  border: 0;
+  border-radius: 50%;
+}
+
+.sound {
+  display: flex;
+  align-items: center;
+}
+
+.player .sound input {
+  --thumb: 0.7rem;
+  width: 0;
+  opacity: 0;
+  transition:
+    width 200ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms;
+}
+
+.sound:is(:hover, :focus-within) input {
+  width: 4.5rem;
+  margin-inline: 0.2rem 0.4rem;
+  opacity: 1;
+}
+
+.peek {
+  position: absolute;
+  bottom: 5.2rem;
+  display: grid;
+  justify-items: center;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  text-shadow: 0 1px 4px #000;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.peek video {
+  display: block;
+  width: 9.5rem;
+  max-height: 9rem;
   background: #000;
+  border-radius: 0.4rem;
+  box-shadow: 0 0 0 2px #fff;
+}
+
+.peek video:not([src]) {
+  display: none;
+}
+
+.menu {
+  position: absolute;
+  right: 1.1rem;
+  bottom: 4.4rem;
+  width: 13rem;
+  max-height: calc(100% - 5.2rem);
+  overflow: auto;
+  color: var(--text);
+  background: rgb(255 255 255 / 0.97);
+  border-radius: 0.8rem;
+  box-shadow: 0 6px 24px rgb(0 0 0 / 0.22);
+}
+
+.menu p {
+  padding: 0.7rem 1rem 0.6rem;
+  font-weight: 500;
+  border-bottom: 1px solid var(--line);
+}
+
+.menu [role="menu"] {
+  padding: 0.35rem;
+}
+
+.menu button {
+  position: relative;
+  display: block;
+  width: 100%;
+  min-height: 2.5rem;
+  padding: 0 0.7rem 0 2.1rem;
+  text-align: left;
+  border-radius: 0.45rem;
+}
+
+.menu button[aria-checked="true"] {
+  background: #eceef1;
+}
+
+.menu button[aria-checked="true"]::before {
+  content: "";
+  position: absolute;
+  top: calc(50% - 0.25rem);
+  left: 0.85rem;
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentcolor;
+  border-radius: 50%;
+}
+
+.menu button:hover {
+  background: #f3f4f6;
+}
+
+.menu button:focus-visible {
+  outline-color: var(--text);
 }
 
 .own {
@@ -704,7 +1130,63 @@ th code {
   }
 }
 
+@media (hover: none) {
+  .player .sound input {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .player canvas,
+  .player .round,
+  .player .sound input {
+    transition: none;
+  }
+}
+
 @media (max-width: 34rem) {
+  .player:not(.full) :is([data-part="back"], [data-part="forward"]) {
+    display: none;
+  }
+
+  .controls {
+    padding: 2rem 0.8rem 0.25rem;
+  }
+
+  .player input[type="range"] {
+    height: 1.25rem;
+  }
+
+  .player.awake canvas {
+    transform: translateY(min(0px, var(--below, 0px) - 4.7rem));
+  }
+
+  .time {
+    margin-left: 0.2rem;
+    font-size: 0.85rem;
+  }
+
+  .menu {
+    right: 0.6rem;
+    bottom: 3.2rem;
+    width: 11.5rem;
+    max-height: calc(100% - 3.8rem);
+  }
+
+  .menu p {
+    padding-block: 0.4rem 0.3rem;
+    font-size: 0.9rem;
+  }
+
+  .menu button {
+    min-height: 2.4rem;
+  }
+
+  .player .round {
+    width: 3.5rem;
+    height: 3.5rem;
+  }
+
   .sample pre {
     padding: 3.4rem 1rem 1rem;
   }
