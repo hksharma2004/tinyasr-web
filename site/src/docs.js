@@ -25,7 +25,7 @@ for (const l of all) {
     code.textContent = text;
     row.insertCell().append(code);
   }
-  row.insertCell().textContent = `${l.megabytes} MB`;
+  row.insertCell().textContent = l.code === "en" ? `${l.megabytes} MB (2.5 MB Spark)` : `${l.megabytes} MB`;
 }
 
 $("search").oninput = () => {
