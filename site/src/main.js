@@ -109,8 +109,8 @@ function showModel(progress) {
   model.hidden = false;
   model.classList.remove("done", "leaving");
   model.style.setProperty("--progress", progress);
-  model.title = `Typing started with a 2.5 MB model. The full model is ${Math.round(progress * 100)}% downloaded and takes over at the next pause.`;
-  $("model-name").textContent = "Quick model";
+  model.title = `Typing with Spark, a 2.5 MB model. The full model is ${Math.round(progress * 100)}% downloaded and takes over at the next pause.`;
+  $("model-name").textContent = "Spark";
 }
 
 function fullModel() {
