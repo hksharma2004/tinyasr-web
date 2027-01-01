@@ -1,0 +1,54 @@
+name: Add your project to the showcase
+description: Built something with tinyasr-web? Share it and it can appear on asr.harsh1.me/showcase.
+title: "Showcase: "
+labels: ["showcase"]
+body:
+  - type: input
+    id: name
+    attributes:
+      label: Project name
+    validations:
+      required: true
+  - type: input
+    id: url
+    attributes:
+      label: Link
+      description: Where people can try it or see the code.
+      placeholder: https://
+    validations:
+      required: true
+  - type: input
+    id: description
+    attributes:
+      label: What it does
+      description: One sentence.
+    validations:
+      required: true
+  - type: checkboxes
+    id: uses
+    attributes:
+      label: What it uses
+      options:
+        - label: Live dictation
+        - label: Audio and video files
+        - label: Video captions
+        - label: SpeechRecognition
+        - label: Spark (instant start)
+  - type: input
+    id: x
+    attributes:
+      label: Your X handle
+      description: Optional. Shown as "by @you" and used when the project is reposted.
+      placeholder: "@"
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: Screenshot
+      description: Optional. Drag an image here, ideally 16:10.
+  - type: checkboxes
+    id: ok
+    attributes:
+      label: Permission
+      options:
+        - label: I made this project, and it's fine to show it on the site and repost it.
+          required: true

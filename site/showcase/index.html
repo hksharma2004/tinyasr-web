@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Showcase: tinyASR[web]</title>
+    <meta name="description" content="Projects people built with tinyasr-web, speech to text that runs in the browser." />
+    <meta property="og:site_name" content="tinyASR[web]" />
+    <meta property="og:title" content="Built with tinyasr-web" />
+    <meta property="og:description" content="Projects people built with speech to text that runs in the browser." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://asr.harsh1.me/showcase/" />
+    <meta property="og:image" content="https://asr.harsh1.me/share.png" />
+    <meta property="og:image:alt" content="tinyASR[web]" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="canonical" href="https://asr.harsh1.me/showcase/" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/showcase.js"></script>
+    <script defer src="/_vercel/insights/script.js"></script>
+  </head>
+  <body>
+    <header class="top">
+      <a href="/"><img src="/logo.svg" width="2060" height="338" alt="tinyASR[web]" /></a>
+      <nav>
+        <a href="/captions/">Captions</a>
+        <a href="/docs/">Docs</a>
+        <a href="/showcase/" aria-current="page">Showcase</a>
+        <a class="coffee" href="https://buymeacoffee.com/hksharma2004" aria-label="Buy me a coffee">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M2.5 6.5h8.5v3.5a3.5 3.5 0 0 1-3.5 3.5h-1.5a3.5 3.5 0 0 1-3.5-3.5zM11 7.5h1a1.75 1.75 0 0 1 0 3.5h-1.3M5.5 2v2.5M8 2v2.5" /></svg>
+          <span class="long">Buy me a coffee</span>
+        </a>
+        <a class="star" href="https://github.com/hksharma2004/tinyasr-web" aria-label="Star tinyasr-web on GitHub">
+          <svg viewBox="0 0 16 16" width="16" height="16" aria-hidden="true"><path d="M8 1.2l2.1 4.3 4.7.7-3.4 3.3.8 4.7L8 12l-4.2 2.2.8-4.7L1.2 6.2l4.7-.7z" /></svg>
+          <span>Star<span class="long"> on GitHub</span></span><span class="count" hidden></span>
+        </a>
+      </nav>
+    </header>
+
+    <main class="showcase">
+      <h1>Built with tinyasr-web</h1>
+      <p class="lead">Projects people made with speech to text that runs in the browser.</p>
+      <div class="submit">
+        <a class="button main" href="https://github.com/hksharma2004/tinyasr-web/issues/new?template=showcase.yml">Add your project</a>
+        <a id="tag" class="button" href="https://x.com/intent/post">Tag @harsh_5harma on X</a>
+      </div>
+
+      <ul id="projects" class="projects" hidden></ul>
+      <div id="none" class="none">
+        <p>Nothing here yet. Build something with tinyasr-web and it could be the first project on this page.</p>
+        <p><a href="/docs/">Read the docs</a> or paste the <a href="/docs/#agents">onboarding prompt</a> into your coding agent.</p>
+      </div>
+    </main>
+  </body>
+</html>
