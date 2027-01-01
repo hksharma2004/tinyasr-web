@@ -99,20 +99,6 @@ Codex, Cursor and Devin read it from `.agents/skills`. Commit that folder so Dev
 
 Then ask in plain words, like "Add voice typing to the notes textarea with tinyasr-web."
 
-## Good to know
-
-- Each language is a download of about 35 MB, the first time only. The browser keeps it, and it then works offline.
-- Browsers can delete saved files. Safari does after a week without a visit. [How to handle it](https://asr.harsh1.me/docs/#privacy)
-- Every word has a start and end time. End times are approximate.
-- Hindi and English are tested, and users have tested French, Vietnamese and Khmer. `languages()` lists the others, which haven't been checked yet.
-- It handles one language at a time, and doesn't label speakers or translate.
-- To use several processor threads, serve your page with these headers:
-
-```
-Cross-Origin-Opener-Policy: same-origin
-Cross-Origin-Embedder-Policy: require-corp
-```
-
 ## Credits
 
 Built on [TinyASR](https://github.com/dkaraush/tinyasr) by its authors, with their [models](https://huggingface.co/TelegramMessenger/TinyASR). This is an independent project. Apache 2.0.
