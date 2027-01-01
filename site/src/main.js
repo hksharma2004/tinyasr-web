@@ -1,8 +1,11 @@
+import { inject } from "@vercel/analytics";
 import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wordsToVtt } from "tinyasr-web";
 import { all, find, htmlLang } from "./names.js";
 import { keepDownloads, workOffline } from "./offline.js";
 import { downloadNote, fillPicker, markSaved } from "./picker.js";
 import { showStars } from "./stars.js";
+
+inject();
 
 const $ = (id) => document.getElementById(id);
 
