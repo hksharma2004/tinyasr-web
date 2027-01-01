@@ -1,5 +1,6 @@
 import { inject } from "@vercel/analytics";
 import projects from "./showcase.json";
+import quotes from "./testimonials.json";
 import { workOffline } from "./offline.js";
 import { showStars } from "./stars.js";
 
@@ -30,7 +31,7 @@ function card(project) {
     image.height = 1000;
     link.append(image);
   }
-  const name = document.createElement("h2");
+  const name = document.createElement("h3");
   name.textContent = project.name;
   const about = document.createElement("p");
   about.textContent = project.description;
@@ -51,6 +52,47 @@ function card(project) {
     item.append(by);
   }
   return item;
+}
+
+function quote(person) {
+  const item = document.createElement("li");
+  item.className = "quote";
+  const words = document.createElement("blockquote");
+  words.textContent = person.quote;
+  if (person.url) words.cite = person.url;
+  const who = document.createElement("p");
+  who.className = "who";
+  const initials = document.createElement("span");
+  initials.className = "initials";
+  initials.ariaHidden = "true";
+  initials.textContent = person.name
+    .split(/\s+/)
+    .map((word) => [...word][0])
+    .slice(0, 2)
+    .join("")
+    .toUpperCase();
+  const name = document.createElement("span");
+  name.className = "name";
+  name.textContent = person.name;
+  const handle = document.createElement("a");
+  handle.href = person.url ?? `https://x.com/${person.x}`;
+  handle.rel = "noopener";
+  handle.textContent = `@${person.x}`;
+  name.append(handle);
+  who.append(initials, name);
+  item.append(words, who);
+  if (person.language) {
+    const language = document.createElement("p");
+    language.className = "uses";
+    language.textContent = person.language;
+    item.append(language);
+  }
+  return item;
+}
+
+if (quotes.length) {
+  $("quotes").append(...quotes.map(quote));
+  $("people").hidden = false;
 }
 
 const text = "I built something with tinyasr-web, speech to text that runs in the browser. @harsh_5harma";

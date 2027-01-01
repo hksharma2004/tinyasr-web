@@ -1851,11 +1851,93 @@ th code {
   background: #000;
 }
 
+.people {
+  margin-top: 3rem;
+}
+
+.quotes {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  padding: 0;
+  list-style: none;
+}
+
+.quote {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+  padding: 1.25rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+}
+
+.quote blockquote {
+  flex: 1;
+  margin: 0;
+  font-size: 1.05rem;
+  line-height: 1.5;
+}
+
+.quote blockquote::before {
+  content: "\201C";
+}
+
+.quote blockquote::after {
+  content: "\201D";
+}
+
+.who {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+}
+
+.initials {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2.25rem;
+  height: 2.25rem;
+  font-size: 0.8rem;
+  font-weight: 650;
+  color: #b84800;
+  background: #fff1e6;
+  border-radius: 50%;
+}
+
+.who .name {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.who a {
+  overflow: hidden;
+  font-size: 0.875rem;
+  font-weight: 400;
+  color: var(--soft);
+  text-overflow: ellipsis;
+}
+
+.quote .uses {
+  margin-top: -0.4rem;
+  font-size: 0.875rem;
+  color: var(--soft);
+}
+
+.projects-title {
+  margin-top: 3rem;
+}
+
 .projects {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(16rem, 1fr));
   gap: 2rem 1.5rem;
-  margin-top: 2.5rem;
+  margin-top: 1rem;
   padding: 0;
   list-style: none;
 }
@@ -1882,12 +1964,12 @@ th code {
   border-radius: 0.75rem;
 }
 
-.project h2 {
+.project h3 {
   margin-top: 0.75rem;
   font-size: 1.05rem;
 }
 
-.project:hover h2 {
+.project:hover h3 {
   text-decoration: underline;
 }
 
@@ -1904,7 +1986,7 @@ th code {
 
 .none {
   max-width: 40rem;
-  margin-top: 2.5rem;
+  margin-top: 1rem;
   padding: 1.75rem 1.5rem;
   color: var(--soft);
   border: 1.5px dashed #c9c9c9;
