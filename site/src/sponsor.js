@@ -38,8 +38,7 @@ if (sponsors.length) {
     }
     $("names").append(item);
   }
-  $("names").hidden = false;
-  $("nobody").hidden = true;
+  $("backers").hidden = false;
 }
 
 workOffline();
