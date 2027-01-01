@@ -1,6 +1,9 @@
+import { inject } from "@vercel/analytics";
 import projects from "./showcase.json";
 import { workOffline } from "./offline.js";
 import { showStars } from "./stars.js";
+
+inject();
 
 const $ = (id) => document.getElementById(id);
 
