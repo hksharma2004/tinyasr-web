@@ -54,39 +54,82 @@ function card(project) {
   return item;
 }
 
+const SVG = "http://www.w3.org/2000/svg";
+const X_LOGO =
+  "M18.24 2.25h3.31l-7.23 8.26 8.5 11.24h-6.65l-5.21-6.82-5.97 6.82H1.68l7.73-8.84L1.25 2.25h6.83l4.71 6.23zm-1.16 17.52h1.83L7.08 4.13H5.12z";
+
+function svg(viewBox, className) {
+  const image = document.createElementNS(SVG, "svg");
+  image.setAttribute("viewBox", viewBox);
+  image.setAttribute("aria-hidden", "true");
+  if (className) image.setAttribute("class", className);
+  return image;
+}
+
+function pixels(handle) {
+  let hash = 2166136261;
+  for (const char of handle.toLowerCase()) hash = Math.imul(hash ^ char.codePointAt(0), 16777619) >>> 0;
+  const face = svg("-1 -1 7 7", "pixels");
+  face.setAttribute("shape-rendering", "crispEdges");
+  for (let y = 0; y < 5; y++) {
+    for (let x = 0; x < 3; x++) {
+      const bit = y * 3 + x;
+      if (!((hash >>> bit) & 1)) continue;
+      const fill = (hash >>> (bit + 15)) & 1 ? "#df4900" : "#ff6b0a";
+      for (const column of new Set([x, 4 - x])) {
+        const square = document.createElementNS(SVG, "rect");
+        square.setAttribute("x", column);
+        square.setAttribute("y", y);
+        square.setAttribute("width", 1);
+        square.setAttribute("height", 1);
+        square.setAttribute("fill", fill);
+        face.append(square);
+      }
+    }
+  }
+  return face;
+}
+
 function quote(person) {
   const item = document.createElement("li");
   item.className = "quote";
+
+  const head = document.createElement("div");
+  head.className = "quote-head";
+  const mark = document.createElement("span");
+  mark.className = "mark";
+  mark.ariaHidden = "true";
+  mark.textContent = "\u201C";
+  head.append(mark);
+  if (person.language) {
+    const language = document.createElement("span");
+    language.className = "language";
+    language.textContent = person.language;
+    head.append(language);
+  }
+
   const words = document.createElement("blockquote");
   words.textContent = person.quote;
   if (person.url) words.cite = person.url;
-  const who = document.createElement("p");
+
+  const who = document.createElement("a");
   who.className = "who";
-  const initials = document.createElement("span");
-  initials.className = "initials";
-  initials.ariaHidden = "true";
-  initials.textContent = person.name
-    .split(/\s+/)
-    .map((word) => [...word][0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  who.href = person.url ?? `https://x.com/${person.x}`;
+  who.rel = "noopener";
   const name = document.createElement("span");
   name.className = "name";
   name.textContent = person.name;
-  const handle = document.createElement("a");
-  handle.href = person.url ?? `https://x.com/${person.x}`;
-  handle.rel = "noopener";
+  const handle = document.createElement("span");
+  handle.className = "handle";
   handle.textContent = `@${person.x}`;
   name.append(handle);
-  who.append(initials, name);
-  item.append(words, who);
-  if (person.language) {
-    const language = document.createElement("p");
-    language.className = "uses";
-    language.textContent = person.language;
-    item.append(language);
-  }
+  const logo = svg("0 0 24 24", "x");
+  const path = document.createElementNS(SVG, "path");
+  path.setAttribute("d", X_LOGO);
+  logo.append(path);
+  who.append(pixels(person.x), name, logo);
+
+  item.append(head, words, who);
   return item;
 }
 
