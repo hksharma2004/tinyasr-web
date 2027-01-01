@@ -1,4 +1,4 @@
 {
-  "goal": { "language": "Hindi", "raised": 0, "target": 100 },
+  "goal": { "language": "hi", "target": 100, "raised": { "hi": 0 } },
   "sponsors": []
 }
