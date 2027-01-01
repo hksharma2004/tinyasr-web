@@ -94,6 +94,12 @@ A class with the same interface as the browser's `SpeechRecognition`: `lang`, `c
 `punctuation` (true by default) and `instant` (false by default, English only, same as the `createRecognizer` option). Static `SpeechRecognition.available({ langs })` returns `"available"`,
 `"downloadable"` or `"unavailable"`, and `SpeechRecognition.install({ langs })` downloads them.
 
+`processLocally` is true by default: recognition always runs on the device. Set it to false to use the browser's own
+recognition when there is one and the page is online, and move to the device when the browser has none (Firefox), is
+offline, or fails with `network`, `service-not-allowed` or `language-not-supported`. Results so far are kept, and the
+`fallback` event fires when it moves. `engine` is `"browser"`, `"device"`, or null when not listening. Chrome and Safari
+send audio to their servers while their own recognition is in use.
+
 Error events use the standard codes: `not-allowed`, `audio-capture`, `language-not-supported`, `network`,
 `service-not-allowed`.
 

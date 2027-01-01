@@ -18,6 +18,7 @@ export {
   SpeechRecognition,
   type SpeechAlternative,
   type SpeechErrorCode,
+  type SpeechEngine,
   type SpeechErrorEvent,
   type SpeechLanguages,
   type SpeechResult,

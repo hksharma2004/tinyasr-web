@@ -387,6 +387,24 @@ recognition.onresult = (event) =&gt; {
 
 startButton.onclick = () =&gt; recognition.start();
 stopButton.onclick = () =&gt; recognition.stop();</code></pre></div>
+          <h3 id="fallback">Fall back to the device</h3>
+          <p>
+            To keep the browser's own recognition and use the device only when it can't, set
+            <code>processLocally</code> to false. It moves to the device in Firefox, when the page is offline, or when the
+            browser's service fails, and keeps the results so far.
+          </p>
+          <div class="sample"><pre><code data-name="fallback">const recognition = new SpeechRecognition();
+recognition.processLocally = false;
+
+recognition.onfallback = () =&gt; {
+  status.textContent = "Running on this device";
+};</code></pre></div>
+          <p>
+            <code>recognition.engine</code> is <code>"browser"</code> or <code>"device"</code> while listening. Chrome and
+            Safari send audio to their servers while their own recognition is in use. The default,
+            <code>processLocally = true</code>, always stays on the device. To fall back from another cloud service, start
+            a <a href="#live">recognizer</a> when it fails.
+          </p>
           <h3>react-speech-recognition</h3>
           <p>Add this once, before your components. The <code>useSpeechRecognition</code> hook stays the same.</p>
           <div class="sample"><pre><code data-name="polyfill">import Listening from "react-speech-recognition";

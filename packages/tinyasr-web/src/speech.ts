@@ -49,6 +49,8 @@ export interface SpeechLanguages {
   langs: string[];
 }
 
+export type SpeechEngine = "browser" | "device";
+
 type Handler<E extends Event = Event> = ((event: E) => void) | null;
 
 const EVENTS = [
@@ -63,7 +65,41 @@ const EVENTS = [
   "nomatch",
   "error",
   "end",
+  "fallback",
 ] as const;
+
+type EventType = (typeof EVENTS)[number];
+
+interface BrowserRecognition extends EventTarget {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  maxAlternatives: number;
+  start(track?: MediaStreamTrack): void;
+  stop(): void;
+  abort(): void;
+}
+
+type BrowserRecognitionClass = new () => BrowserRecognition;
+
+interface BrowserResultEvent extends Event {
+  readonly resultIndex: number;
+  readonly results: ArrayLike<ArrayLike<SpeechAlternative> & { readonly isFinal: boolean }>;
+}
+
+interface BrowserErrorEvent extends Event {
+  readonly error: string;
+  readonly message?: string;
+}
+
+interface Resume {
+  finals: SpeechResult[];
+  seen: ReadonlySet<EventType>;
+  speaking: boolean;
+}
+
+const HANDOVER = new Set(["network", "service-not-allowed", "language-not-supported"]);
+const BROWSER_START_MS = 4000;
 
 const CODES: Record<TinyAsrErrorCode, SpeechErrorCode> = {
   "microphone-denied": "not-allowed",
@@ -103,8 +139,9 @@ export class SpeechRecognition extends EventTarget {
   onnomatch: Handler = null;
   onerror: Handler<SpeechErrorEvent> = null;
   onend: Handler = null;
+  onfallback: Handler = null;
 
-  private session: Session | null = null;
+  private session: Session | BrowserSession | null = null;
 
   constructor() {
     super();
@@ -131,13 +168,19 @@ export class SpeechRecognition extends EventTarget {
     }
   }
 
+  get engine(): SpeechEngine | null {
+    return this.session?.engine ?? null;
+  }
+
   start(track?: MediaStreamTrack): void {
     if (this.session) throw new DOMException("Recognition has already started.", "InvalidStateError");
     const given = track instanceof MediaStreamTrack ? track : undefined;
     if (given && (given.kind !== "audio" || given.readyState !== "live")) {
       throw new DOMException("start() needs a live audio track.", "InvalidStateError");
     }
-    this.session = new Session(this, given, () => (this.session = null));
+    const release = () => (this.session = null);
+    const Browser = this.processLocally || !navigator.onLine ? null : browserRecognition();
+    this.session = Browser ? new BrowserSession(this, Browser, given, release) : new Session(this, given, release);
   }
 
   stop(): void {
@@ -149,7 +192,128 @@ export class SpeechRecognition extends EventTarget {
   }
 }
 
+class BrowserSession {
+  private readonly browser: BrowserRecognition;
+  private readonly seen = new Set<EventType>();
+  private device: Session | null = null;
+  private finals: SpeechResult[] = [];
+  private speaking = false;
+  private stopped = false;
+  private failed = false;
+  private timer: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(
+    private readonly target: SpeechRecognition,
+    Browser: BrowserRecognitionClass,
+    private readonly track: MediaStreamTrack | undefined,
+    private readonly release: () => void,
+  ) {
+    const browser = new Browser();
+    browser.lang = target.lang || document.documentElement.lang || navigator.language;
+    browser.continuous = target.continuous;
+    browser.interimResults = target.interimResults;
+    browser.maxAlternatives = target.maxAlternatives;
+    for (const type of EVENTS) {
+      if (type === "result" || type === "error" || type === "end" || type === "fallback") continue;
+      browser.addEventListener(type, () => this.pass(type));
+    }
+    browser.addEventListener("result", (event) => this.result(event as BrowserResultEvent));
+    browser.addEventListener("error", (event) => this.error(event as BrowserErrorEvent));
+    browser.addEventListener("end", () => this.end());
+    this.browser = browser;
+    try {
+      if (track) browser.start(track);
+      else browser.start();
+    } catch {
+      queueMicrotask(() => this.handOver());
+      return;
+    }
+    this.waitForStart();
+  }
+
+  get engine(): SpeechEngine {
+    return this.device ? "device" : "browser";
+  }
+
+  stop(): void {
+    if (this.device) return this.device.stop();
+    this.stopped = true;
+    this.browser.stop();
+  }
+
+  abort(): void {
+    if (this.device) return this.device.abort();
+    this.stopped = true;
+    this.browser.abort();
+  }
+
+  private waitForStart(): void {
+    this.timer = setTimeout(async () => {
+      if (this.seen.has("start") || this.device || this.stopped) return;
+      const asking =
+        !this.track &&
+        (await navigator.permissions
+          ?.query({ name: "microphone" as PermissionName })
+          .then((status) => status.state === "prompt")
+          .catch(() => false));
+      if (this.seen.has("start") || this.device || this.stopped) return;
+      if (asking) this.waitForStart();
+      else this.handOver();
+    }, BROWSER_START_MS);
+  }
+
+  private pass(type: EventType): void {
+    if (this.device) return;
+    if (type === "start") clearTimeout(this.timer);
+    this.seen.add(type);
+    if (type === "speechstart") this.speaking = true;
+    if (type === "speechend") this.speaking = false;
+    this.target.dispatchEvent(new Event(type));
+  }
+
+  private result({ resultIndex, results }: BrowserResultEvent): void {
+    if (this.device) return;
+    const copied = Array.from(results, (found) =>
+      Object.assign(
+        withItem(Array.from(found, ({ transcript, confidence }) => ({ transcript, confidence }))),
+        { isFinal: found.isFinal },
+      ),
+    );
+    this.finals = copied.filter((found) => found.isFinal);
+    this.target.dispatchEvent(new SpeechResultEvent(resultIndex, withItem(copied) as SpeechResultList));
+  }
+
+  private error({ error, message }: BrowserErrorEvent): void {
+    if (this.device) return;
+    if (HANDOVER.has(error) && !this.stopped && (this.target.continuous || !this.finals.length)) {
+      return this.handOver();
+    }
+    this.failed = true;
+    this.target.dispatchEvent(new SpeechErrorEvent(error as SpeechErrorCode, message ?? ""));
+  }
+
+  private handOver(): void {
+    if (this.device || this.stopped) return;
+    clearTimeout(this.timer);
+    const seen = new Set(this.seen);
+    if (seen.has("audioend")) seen.delete("audiostart");
+    const resume = { finals: this.finals, seen, speaking: this.speaking };
+    this.device = new Session(this.target, this.track, this.release, resume);
+    this.target.dispatchEvent(new Event("fallback"));
+    this.browser.abort();
+  }
+
+  private end(): void {
+    if (this.device) return;
+    if (!this.seen.has("start") && !this.stopped && !this.failed) return this.handOver();
+    clearTimeout(this.timer);
+    this.release();
+    this.target.dispatchEvent(new Event("end"));
+  }
+}
+
 class Session {
+  readonly engine = "device";
   private readonly lang: string;
   private readonly continuous: boolean;
   private readonly interim: boolean;
@@ -166,16 +330,24 @@ class Session {
   private held: Word[] = [];
   private timer: ReturnType<typeof setTimeout> | undefined;
 
+  private readonly seen: ReadonlySet<EventType>;
+
   constructor(
     private readonly target: SpeechRecognition,
     track: MediaStreamTrack | undefined,
     private readonly release: () => void,
+    resume?: Resume,
   ) {
     this.lang = target.lang || document.documentElement.lang || navigator.language;
     this.continuous = target.continuous;
     this.interim = target.interimResults;
     this.punctuation = target.punctuation;
     this.instant = target.instant;
+    this.seen = resume?.seen ?? new Set();
+    if (resume) {
+      this.finals.push(...resume.finals);
+      this.speaking = resume.speaking;
+    }
     void this.open(track);
   }
 
@@ -225,8 +397,8 @@ class Session {
   private opened(): void {
     this.listening = true;
     if (this.closed) return;
-    this.emit("start");
-    this.emit("audiostart");
+    if (!this.seen.has("start")) this.emit("start");
+    if (!this.seen.has("audiostart")) this.emit("audiostart");
     if (this.continuous) return;
     this.timer = setTimeout(() => {
       this.fail("no-speech", "No speech was heard.");
@@ -321,9 +493,17 @@ class Session {
     this.target.dispatchEvent(new Event("end"));
   }
 
-  private emit(type: (typeof EVENTS)[number]): void {
+  private emit(type: EventType): void {
     this.target.dispatchEvent(new Event(type));
   }
+}
+
+function browserRecognition(): BrowserRecognitionClass | null {
+  const scope = globalThis as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
+  const found = scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
+  if (typeof found !== "function") return null;
+  if (found === SpeechRecognition || found.prototype instanceof SpeechRecognition) return null;
+  return found as BrowserRecognitionClass;
 }
 
 function withItem<T>(list: T[]): T[] & { item(index: number): T } {

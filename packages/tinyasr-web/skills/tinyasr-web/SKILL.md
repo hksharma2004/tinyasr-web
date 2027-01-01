@@ -163,6 +163,10 @@ Listening.applyPolyfill(SpeechRecognition);
 Differences: text has capitals and punctuation (set `recognition.punctuation = false` for exact voice commands),
 `confidence` is always 1, there is one alternative, and the first `start()` downloads the language.
 
+To keep the browser's own recognition and use the device only as a fallback (Firefox, offline, or when the
+browser's service fails), set `recognition.processLocally = false`. `recognition.engine` tells which one is
+listening, and a `fallback` event fires when it moves to the device.
+
 ## Before you finish
 
 - Run it on localhost and click through once with an empty cache: the download progress must be visible.

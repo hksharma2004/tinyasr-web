@@ -82,6 +82,16 @@ import { SpeechRecognition } from "tinyasr-web";
 Listening.applyPolyfill(SpeechRecognition);
 ```
 
+To keep the browser's own recognition and use the device only when it isn't there, is offline or fails:
+
+```js
+const recognition = new SpeechRecognition();
+recognition.processLocally = false;
+recognition.onfallback = () => console.log(recognition.engine);
+```
+
+It moves to the device in Firefox, offline, or when the browser's service fails, and keeps the results so far. Chrome and Safari send audio to their servers while their own recognition is in use.
+
 [What's different from the browser's version](https://asr.harsh1.me/docs/#existing)
 
 ## AI coding agents
