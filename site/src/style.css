@@ -325,6 +325,50 @@ h3 {
   color: var(--soft);
 }
 
+.under {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+
+.under .status {
+  flex: 1;
+}
+
+.model {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 0.45rem;
+  min-height: 1.6rem;
+  margin-top: 0.75rem;
+  color: var(--soft);
+  transition: opacity 0.4s;
+}
+
+.model[hidden] {
+  display: none;
+}
+
+.model .ring {
+  width: 0.8rem;
+  height: 0.8rem;
+  border-radius: 50%;
+  background: conic-gradient(var(--orange) calc(var(--progress, 0) * 360deg), var(--line) 0);
+}
+
+.model.done {
+  color: var(--text);
+}
+
+.model.done .ring {
+  background: var(--orange);
+}
+
+.model.leaving {
+  opacity: 0;
+}
+
 button,
 select {
   min-height: 2.75rem;
@@ -1135,6 +1179,14 @@ code {
   padding-right: 4.75rem;
 }
 
+.sample svg {
+  display: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.3;
+  stroke-linecap: round;
+}
+
 .scroll {
   margin-top: 0.9rem;
   overflow-x: auto;
@@ -1319,13 +1371,32 @@ th code {
   }
 
   .sample pre {
-    padding: 3.4rem 1rem 1rem;
+    padding-right: 3.5rem;
   }
 
   .sample button {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
     min-height: 2.5rem;
-    padding: 0 0.9rem;
-    font-size: 0.875rem;
+    padding: 0;
+  }
+
+  .sample svg {
+    display: block;
+  }
+
+  .sample button.copied svg {
+    stroke: var(--orange);
+  }
+
+  .sample button span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .top {

@@ -9,6 +9,7 @@ export interface Pack extends Asset {
 
 export const MODEL_BASE = "https://huggingface.co/TelegramMessenger/TinyASR/resolve/0b8ad96c026b90e3d47e20fa2b3d7b0c87a68239/models/";
 export const VAD: Asset = {"file":"silero_vad.onnx.gz","bytes":1936861,"sha256":"4f4fd094f7d05a852d037c5c190c91fd2c0b87047f4f788da63ad7322e7fbc13"};
+export const SPARK: Pack = {"file":"spark-en.tzf.bin","bytes":2543614,"sha256":"2dea33aece4505bfd7443c551d258b06a3ecc25acc2638e1fb4c9b57b7de44b0","langs":["en"]};
 export const PARAGRAPHS: Asset = {"file":"tinypar.tpar.gz","bytes":714826,"sha256":"cc84c450dd4e4fd84932e09f1e4154cced22ce2026a2e949d26ceeca072a4d50"};
 export const PACKS: readonly Pack[] = [
   {"file":"am.tzf.gz","bytes":36730123,"sha256":"51a75b6df8bdc1b1d220015c5a9849499dfe63b8e1c59b7e9d4fa5777f6bb827","langs":["am"]},

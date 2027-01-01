@@ -63,7 +63,7 @@ export async function startPage({ isolated, port, home }) {
 
 export async function startModels() {
   const requests = [];
-  const faults = { cutAt: 0, corrupt: false, encoding: false, hold: false };
+  const faults = { cutAt: 0, corrupt: false, encoding: false, hold: false, delay: 0 };
   const site = await listen(async (req, res) => {
     res.setHeader("Access-Control-Allow-Origin", "*");
     res.setHeader("Access-Control-Allow-Headers", "Range");
@@ -83,6 +83,7 @@ export async function startModels() {
     res.setHeader("Content-Type", "application/gzip");
     res.setHeader("Content-Length", bytes.length - from);
 
+    if (isPack && faults.delay) await new Promise((resolve) => setTimeout(resolve, faults.delay));
     if (isPack && faults.hold) return void res.write(bytes.subarray(0, 1_000_000));
     if (isPack && faults.cutAt > from) {
       const end = faults.cutAt;

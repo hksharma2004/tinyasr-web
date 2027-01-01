@@ -1,5 +1,5 @@
 import { TinyAsrError } from "./errors.js";
-import { PACKS, PARAGRAPHS, VAD, type Asset } from "./manifest.js";
+import { PACKS, PARAGRAPHS, SPARK, VAD, type Asset } from "./manifest.js";
 
 declare const __ENGINE_VERSION__: string;
 
@@ -25,7 +25,7 @@ async function openCache(): Promise<Cache | null> {
 }
 
 async function prune(cache: Cache): Promise<void> {
-  const current = new Set([engineFolder(), ...[VAD, PARAGRAPHS, ...PACKS].map((a) => a.sha256)]);
+  const current = new Set([engineFolder(), ...[VAD, PARAGRAPHS, SPARK, ...PACKS].map((a) => a.sha256)]);
   for (const r of await cache.keys()) {
     const owner = r.url.slice(PREFIX.length).split("/")[0];
     if (!owner || !current.has(owner)) await cache.delete(r);

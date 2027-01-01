@@ -3,7 +3,6 @@ import { all, find, htmlLang } from "./names.js";
 import { keepDownloads, workOffline } from "./offline.js";
 import { downloadNote, fillPicker, markSaved } from "./picker.js";
 import { showStars } from "./stars.js";
-import "./style.css";
 
 const $ = (id) => document.getElementById(id);
 
@@ -85,7 +84,8 @@ async function ready() {
   const saved = await isDownloaded(lang).catch(() => false);
   if (lang !== asked || mode !== "idle") return;
   if (!saved && !navigator.onLine) return say(needsInternet());
-  say(saved ? `${find(lang).english} is ready on this device.` : downloadNote(lang));
+  const instant = lang === "en" ? " Live typing starts in seconds while it downloads." : "";
+  say(saved ? `${find(lang).english} is ready on this device.` : downloadNote(lang) + instant);
 }
 
 async function choose(code) {
@@ -99,7 +99,31 @@ async function choose(code) {
   await ready();
 }
 
+let modelTimer;
+function showModel(progress) {
+  clearTimeout(modelTimer);
+  const model = $("model");
+  model.hidden = false;
+  model.classList.remove("done", "leaving");
+  model.style.setProperty("--progress", progress);
+  model.title = `Typing started with a 2.5 MB model. The full model is ${Math.round(progress * 100)}% downloaded and takes over at the next pause.`;
+  $("model-name").textContent = "Quick model";
+}
+
+function fullModel() {
+  const model = $("model");
+  if (model.hidden) return;
+  model.classList.add("done");
+  model.title = "Now using the full model.";
+  $("model-name").textContent = "Full model";
+  modelTimer = setTimeout(() => {
+    model.classList.add("leaving");
+    modelTimer = setTimeout(() => (model.hidden = true), 400);
+  }, 4000);
+}
+
 const track = ({ phase, progress }) => {
+  if (phase === "upgrade") return showModel(progress);
   if (phase === "download" && progress === 1) {
     showProgress(null);
     keepDownloads();
@@ -130,8 +154,11 @@ async function listen() {
   try {
     say("Getting ready.");
     if (recognizerLang !== lang) {
-      recognizer = await createRecognizer({ lang, onProgress: track });
+      recognizer = await createRecognizer({ lang, onProgress: track, instant: true });
       recognizerLang = lang;
+      if (recognizer.model === "spark") showModel(0);
+      else $("model").hidden = true;
+      recognizer.on("upgrade", fullModel);
       recognizer.on("partial", (piece) => {
         $("pencil").textContent = wordsToText(piece);
         if (piece.length) showText(true);

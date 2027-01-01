@@ -17,6 +17,9 @@ npm install tinyasr-web
 
 Without a build step, import from `https://cdn.jsdelivr.net/npm/tinyasr-web@0.5/dist/index.js`.
 
+In a Vite project, add `optimizeDeps: { exclude: ["tinyasr-web"] }` to the Vite config. Without it the dev server
+fails with `download-failed` and "Could not load the engine from .../.vite/deps/wasm/...". Builds work either way.
+
 ## Rules
 
 1. It runs only in the browser. In Next.js, Remix, Nuxt or SvelteKit, call it from client code: a click handler,
@@ -26,7 +29,8 @@ Without a build step, import from `https://cdn.jsdelivr.net/npm/tinyasr-web@0.5/
 3. `lang` is required. One language per recognizer, no auto-detect. Regional codes like `en-US` work. See
    [references/languages.md](references/languages.md).
 4. The first use of a language downloads about 35 MB. Always show progress with `onProgress`, or call `preload(lang)`
-   earlier, for example when the page opens or the user picks a language.
+   earlier, for example when the page opens or the user picks a language. For English live dictation, pass
+   `instant: true` to start in seconds with a small model and switch to the full one automatically.
 5. Create one recognizer and reuse it. `start()` and `stop()` can be called many times. Stop it when the component
    unmounts.
 6. `partial` words are the current draft: replace the shown draft each time. `final` words are settled: append them.
@@ -51,6 +55,10 @@ mic.on("error", (error) => (status.textContent = error.message));
 startButton.onclick = () => mic.start().catch((error) => (status.textContent = error.message));
 stopButton.onclick = () => mic.stop();
 ```
+
+For English, add `instant: true` to start with Spark, a 2.5 MB model, while the full model downloads. Progress
+then has phase `"upgrade"` for the background download, `mic.model` is `"spark"` or `"full"`, and the `upgrade`
+event fires when the full model takes over.
 
 `stop()` waits for the last words. For a call, a shared tab or a video, pass `mic.start({ stream })` with any
 `MediaStream` that has audio. For speakerphones or pages that play sound, pass
@@ -159,6 +167,7 @@ Differences: text has capitals and punctuation (set `recognition.punctuation = f
 
 - Run it on localhost and click through once with an empty cache: the download progress must be visible.
 - Deny the microphone once and check the user sees a clear message.
+- In a Vite project, check the config has `optimizeDeps: { exclude: ["tinyasr-web"] }`.
 - For more threads and faster results, the page can send cross-origin isolation headers. Read
   [references/hosting.md](references/hosting.md) before adding them, because they can break embeds on the page.
 

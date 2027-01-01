@@ -7,7 +7,11 @@ export type Request =
   | { type: "file"; model: string; lang: string; beam: number; pcm: Float32Array<ArrayBuffer> }
   | { type: "live"; model: string; lang: string; beam: number; audio: MessagePort };
 
-export type ToWorker = (Request & { id: number }) | { type: "cancel"; id: number } | { type: "finish"; id: number };
+export type ToWorker =
+  | (Request & { id: number })
+  | { type: "cancel"; id: number }
+  | { type: "finish"; id: number }
+  | { type: "swap"; id: number; model: string };
 
 export type Update = { type: "words"; words: Word[]; progress: number } | LiveEvent;
 

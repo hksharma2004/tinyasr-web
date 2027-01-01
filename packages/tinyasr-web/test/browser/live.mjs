@@ -80,6 +80,62 @@ export const live = {
     assert.equal(r.live, "live");
   },
 
+  async "starts on Spark and moves to the full model while listening"({ open, clip, models }) {
+    models.faults.delay = 4000;
+    const page = await open({ isolated: true });
+    const clips = [0, 1, 2, 3].map((i) => clip("en", i));
+    const r = await page.evaluate(
+      async (urls) => {
+        const progress = [];
+        const t = performance.now();
+        const recognizer = await asr.createRecognizer({ lang: "en", instant: true, onProgress: (p) => progress.push(p) });
+        const ready = performance.now() - t;
+        const first = recognizer.model;
+        const log = watch(recognizer);
+        const upgrades = [];
+        recognizer.on("upgrade", (model) => upgrades.push({ model, words: log.words.length }));
+        const { stream, play } = await speaker();
+        await recognizer.start({ stream });
+        for (const url of urls) {
+          await play(url);
+          await wait(1);
+        }
+        await recognizer.stop();
+        const again = await asr.createRecognizer({ lang: "en", instant: true });
+        return { ...log, text: text(log), ready, first, upgrades, last: recognizer.model, again: again.model, progress };
+      },
+      clips.map((c) => c.url),
+    );
+    const wer = wordErrorRate([clips.map((c) => c.transcript).join(" ")], [r.text]);
+    assert.equal(r.first, "spark");
+    assert.equal(r.last, "full");
+    assert.equal(r.again, "full");
+    assert.equal(r.upgrades.length, 1);
+    assert(r.upgrades[0].words > 0 && r.upgrades[0].words < r.words.length, `switched after ${r.upgrades[0].words} words`);
+    assert(wer < 15, `${wer.toFixed(0)}% wrong: ${r.text}`);
+    assert.equal(new Set(r.words.map((w) => w.id)).size, r.words.length);
+    assert.deepEqual(r.errors, []);
+    for (const phase of ["download", "upgrade"]) {
+      const steps = r.progress.filter((p) => p.phase === phase).map((p) => p.progress);
+      assert.deepEqual(steps, steps.toSorted((a, b) => a - b), `${phase} went backwards`);
+      assert.equal(steps.at(-1), 1, `${phase} did not finish`);
+    }
+    const packs = models.requests.filter((q) => q.file.endsWith(".tzf.gz")).map((q) => q.file);
+    assert.deepEqual(packs, ["en-ru-uk.tzf.gz"]);
+    return `ok (ready in ${(r.ready / 1000).toFixed(1)}s, switched after ${r.upgrades[0].words} of ${r.words.length} words)`;
+  },
+
+  async "uses the full model straight away once it is downloaded"({ open }) {
+    const page = await open();
+    const r = await page.evaluate(async () => {
+      await asr.preload("en");
+      const instant = await asr.createRecognizer({ lang: "en", instant: true });
+      const hindi = await asr.createRecognizer({ lang: "hi", instant: true });
+      return { instant: instant.model, hindi: hindi.model };
+    });
+    assert.deepEqual(r, { instant: "full", hindi: "full" });
+  },
+
   async "keeps the last words when stopped, and starts again"({ open, clip }) {
     const page = await open({ isolated: true });
     const { url, transcript } = clip("en", 0);

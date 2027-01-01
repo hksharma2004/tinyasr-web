@@ -1,18 +1,23 @@
-import { engine, type LiveRun } from "./engine.js";
+import { engine, ensurePack, type LiveRun } from "./engine.js";
 import { TinyAsrError } from "./errors.js";
 import { resolveLanguage } from "./languages.js";
 import type { LiveWord } from "./live.js";
+import { SPARK } from "./manifest.js";
+import type { Progress } from "./preload.js";
 import type { Update } from "./protocol.js";
 
 declare const __CAPTURE_SOURCE__: string;
 
 export type RecognizerState = "idle" | "starting" | "listening" | "stopping";
 
+export type RecognizerModel = "spark" | "full";
+
 export interface RecognizerEvents {
   partial: LiveWord[];
   final: LiveWord[];
   turnEnd: { at: number; probability: number };
   state: RecognizerState;
+  upgrade: RecognizerModel;
   error: Error;
 }
 
@@ -39,14 +44,26 @@ export class Recognizer {
   private run: LiveRun | null = null;
   private starting: Promise<void> | null = null;
   private stopping: Promise<void> | null = null;
+  private using: RecognizerModel;
+  private fullReady = false;
+  private upgrading: Promise<void> | null = null;
 
   constructor(
     private readonly lang: string,
     private readonly beam: number,
-  ) {}
+    spark = false,
+    private readonly onProgress?: (p: Progress) => void,
+  ) {
+    this.using = spark ? "spark" : "full";
+    if (spark) this.upgrade();
+  }
 
   get state(): RecognizerState {
     return this.current;
+  }
+
+  get model(): RecognizerModel {
+    return this.using;
   }
 
   get time(): number {
@@ -75,13 +92,41 @@ export class Recognizer {
     return this.stopping;
   }
 
+  private upgrade(): void {
+    if (this.upgrading || this.fullReady) return;
+    const { pack } = resolveLanguage(this.lang);
+    const report = (n: number, total: number) => this.onProgress?.({ phase: "upgrade", progress: n / total });
+    this.upgrading = ensurePack(pack, undefined, report).then(
+      () => {
+        this.fullReady = true;
+        if (this.run) void this.run.upgrade({ pack }).catch((err) => this.upgradeFailed(err));
+        else this.useFull();
+      },
+      (err) => this.upgradeFailed(err),
+    );
+  }
+
+  private upgradeFailed(err: unknown): void {
+    this.upgrading = null;
+    this.fullReady = false;
+    console.warn("tinyasr-web: could not switch to the full model; it will try again on the next start().", err);
+  }
+
+  private useFull(): void {
+    if (this.using === "full") return;
+    this.using = "full";
+    this.emit("upgrade", "full");
+  }
+
   private async open(options: StartOptions): Promise<void> {
     const opening = Capture.open(options, () => this.lost());
     try {
+      if (this.using === "spark") this.upgrade();
       const [capture, asr] = await Promise.all([opening, engine()]);
       const { code, pack } = resolveLanguage(this.lang);
+      if (this.fullReady) this.useFull();
       const run = asr.transcribeLive({
-        pack,
+        pack: this.using === "spark" ? SPARK : pack,
         lang: code,
         beam: this.beam,
         audio: capture.audio,
@@ -127,6 +172,7 @@ export class Recognizer {
     this.capture?.close();
     this.capture = null;
     this.run = null;
+    if (this.fullReady) this.useFull();
     this.setState("idle");
   }
 
@@ -134,6 +180,7 @@ export class Recognizer {
     if (update.type === "partial") this.emit("partial", update.words);
     else if (update.type === "final") this.emit("final", update.words);
     else if (update.type === "turnEnd") this.emit("turnEnd", { at: update.at, probability: update.probability });
+    else if (update.type === "upgraded") this.useFull();
   }
 
   private setState(state: RecognizerState): void {

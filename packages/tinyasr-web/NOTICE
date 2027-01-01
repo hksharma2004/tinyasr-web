@@ -5,7 +5,11 @@ https://github.com/dkaraush/tinyasr
 Licensed under the Apache License, Version 2.0.
 The thread pool in src/worker.ts and src/helper.ts is adapted from its web demo.
 
-Models are downloaded at run time and are not part of this package:
+The Spark model in dist/wasm/spark-en.tzf.bin was trained for this package with the TinyASR recipe, on
+LibriSpeech (CC BY 4.0, https://www.openslr.org/12), VoxPopuli (CC0, https://github.com/facebookresearch/voxpopuli)
+and The People's Speech clean subset (CC BY 4.0, https://huggingface.co/datasets/MLCommons/peoples_speech).
+
+Other models are downloaded at run time and are not part of this package:
 TinyASR speech models, Apache License 2.0, https://huggingface.co/TelegramMessenger/TinyASR
 Silero VAD, MIT License, https://github.com/snakers4/silero-vad
 

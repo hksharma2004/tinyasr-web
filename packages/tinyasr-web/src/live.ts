@@ -8,7 +8,8 @@ export interface LiveWord extends Word {
 export type LiveEvent =
   | { type: "partial"; words: LiveWord[] }
   | { type: "final"; words: LiveWord[] }
-  | { type: "turnEnd"; at: number; probability: number };
+  | { type: "turnEnd"; at: number; probability: number }
+  | { type: "upgraded" };
 
 const RATE = 16000;
 const IDLE_RESTART = 120 * RATE;
@@ -37,6 +38,8 @@ export class LiveTranscriber {
   private probability = 0;
   private unheard = 0;
   private replaying = false;
+  private upgrading = false;
+  private finalEnd = 0;
   private nextId = 1;
 
   constructor(
@@ -52,7 +55,9 @@ export class LiveTranscriber {
     this.handle(this.session.push(pcm));
 
     if (secondsBehind > BEHIND_SECONDS) this.lowPower = true;
-    if (this.unheard) {
+    if (this.upgrading && !this.unheard && (!this.shown.length || this.lastFinal === this.received)) {
+      this.switchModel();
+    } else if (this.unheard) {
       this.replayUnheard();
     } else if (this.shown.length) {
       if (this.received - Math.max(this.lastFinal, this.sessionStart) > LONGEST_SENTENCE) this.cut();
@@ -61,6 +66,10 @@ export class LiveTranscriber {
     } else if (this.received - Math.max(this.lastActivity, this.sessionStart + IDLE_REPLAY) > IDLE_RESTART) {
       this.restart(IDLE_REPLAY);
     }
+  }
+
+  upgrade(): void {
+    this.upgrading = true;
   }
 
   finish(): void {
@@ -81,6 +90,14 @@ export class LiveTranscriber {
     this.handle(this.session.finish(), at / RATE);
     this.lastFinal = at;
     this.restart(replay);
+  }
+
+  private switchModel(): void {
+    const spoken = Math.max(Math.round(this.finalEnd * RATE), this.sessionStart, this.received - IDLE_REPLAY);
+    const next = this.shown.length ? Math.min(this.received, Math.round(this.shown[0]!.start * RATE)) : this.received;
+    const gap = this.recent.last(this.received - spoken).subarray(0, Math.max(0, next - spoken));
+    const at = spoken + (gap.length > QUIET_WINDOW ? quietest(gap) : 0);
+    this.restart(this.received - at);
   }
 
   private replayUnheard(): void {
@@ -107,6 +124,10 @@ export class LiveTranscriber {
     const audio = this.recent.last(replay);
     this.session.free();
     this.session = this.openSession(this.lowPower);
+    if (this.upgrading) {
+      this.upgrading = false;
+      this.emit({ type: "upgraded" });
+    }
     this.savingPower = this.lowPower;
     this.sessionStart = this.received - audio.length;
     this.lastActivity = this.received;
@@ -139,6 +160,7 @@ export class LiveTranscriber {
 
     const finished = this.identify(words);
     if (finished.length) {
+      this.finalEnd = finished.at(-1)!.end;
       this.emit({ type: "final", words: finished });
       this.lastFinal = this.received;
     }

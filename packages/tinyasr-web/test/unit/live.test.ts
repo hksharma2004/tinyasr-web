@@ -148,4 +148,30 @@ describe("LiveTranscriber", () => {
     live.push(seconds(0.5), 8);
     expect(sessions.map((s) => s.lowPower)).toEqual([false, true]);
   });
+  it("moves to a new model at the next pause", () => {
+    const { live, sessions, events } = setup();
+    sessions[0]!.replies = [[partial(word("one", 0.1))], [commit(word("One.", 0.1)), partial()]];
+    live.push(seconds(0.5, 0.1));
+    live.upgrade();
+    expect(sessions.length).toBe(1);
+    live.push(seconds(0.5));
+    live.push(seconds(0.5));
+    expect(sessions.length).toBe(2);
+    expect(sessions[0]!.freed).toBe(true);
+    expect(events.filter((e) => e.type === "upgraded").length).toBe(1);
+  });
+
+  it("moves to a new model after a sentence even when speech does not stop", () => {
+    const { live, sessions, events, texts } = setup();
+    sessions[0]!.replies = [
+      [partial(word("one", 0.1), word("two", 0.6))],
+      [commit(word("One", 0.1), word("two.", 0.6)), partial(word("three", 1.1))],
+    ];
+    live.push(seconds(1, 0.1));
+    live.upgrade();
+    live.push(seconds(0.5, 0.1));
+    expect(sessions.length).toBe(2);
+    expect(events.filter((e) => e.type === "upgraded").length).toBe(1);
+    expect(texts("final")).toContain("One two.");
+  });
 });

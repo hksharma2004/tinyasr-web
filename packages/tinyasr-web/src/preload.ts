@@ -1,9 +1,10 @@
-import { engine, ensurePack, isEngineReady } from "./engine.js";
+import { engine, ensurePack, hasPack, isEngineReady } from "./engine.js";
 import { resolveLanguage } from "./languages.js";
+import { SPARK } from "./manifest.js";
 import { isStored } from "./store.js";
 
 export interface Progress {
-  phase: "download" | "transcribe";
+  phase: "download" | "transcribe" | "upgrade";
   progress: number;
 }
 
@@ -19,6 +20,20 @@ export async function preload(lang: string, options: PreloadOptions = {}): Promi
     engine(),
     ensurePack(pack, signal, (n, total) => onProgress?.({ phase: "download", progress: n / total })),
   ]);
+}
+
+export async function prepare(lang: string, options: PreloadOptions & { instant?: boolean | undefined }): Promise<boolean> {
+  const { signal, onProgress, instant } = options;
+  const { code, pack } = resolveLanguage(lang);
+  if (!instant || !SPARK.langs.includes(code) || (await hasPack(pack))) {
+    await preload(lang, options);
+    return false;
+  }
+  await Promise.all([
+    engine(),
+    ensurePack(SPARK, signal, (n, total) => onProgress?.({ phase: "download", progress: n / total })),
+  ]);
+  return true;
 }
 
 export async function isDownloaded(lang: string): Promise<boolean> {

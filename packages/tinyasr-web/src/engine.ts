@@ -1,7 +1,7 @@
 import { TinyAsrError } from "./errors.js";
-import { MODEL_BASE, PARAGRAPHS, VAD, type Asset, type Pack } from "./manifest.js";
+import { MODEL_BASE, PARAGRAPHS, SPARK, VAD, type Asset, type Pack } from "./manifest.js";
 import type { FromWorker, Request, Update } from "./protocol.js";
-import { abortable, fetchAsset, gunzip, isEngineStored, saveEngine, savedEngine, type ByteProgress } from "./store.js";
+import { abortable, fetchAsset, gunzip, isEngineStored, isStored, saveEngine, savedEngine, type ByteProgress } from "./store.js";
 
 declare const __WORKER_SOURCE__: string;
 declare const __HELPER_SOURCE__: string;
@@ -22,6 +22,16 @@ export function configure(options: Config): void {
 
 export const modelBase = () => (config.modelBase ? new URL(config.modelBase, document.baseURI).href : MODEL_BASE);
 
+const packageFile = (name: string, url: () => URL) =>
+  config.wasmBase ? new URL(name, new URL(config.wasmBase, document.baseURI)) : url();
+
+const sparkUrl = () => packageFile(SPARK.file, () => new URL("./wasm/spark-en.tzf.bin", import.meta.url));
+
+function fetchModel(asset: Asset, signal?: AbortSignal, onProgress?: ByteProgress) {
+  if (asset === SPARK) return fetchAsset("", { ...SPARK, file: sparkUrl().href }, signal, onProgress);
+  return fetchAsset(modelBase(), asset, signal, onProgress);
+}
+
 const RELAXED = new Uint8Array([
   0, 97, 115, 109, 1, 0, 0, 0, 1, 5, 1, 96, 0, 1, 123, 3, 2, 1, 0, 10, 15, 1, 13, 0, 65, 1, 253, 15, 65, 2, 253, 15, 253,
   128, 2, 11,
@@ -38,7 +48,7 @@ const wasmName = (threaded: boolean) =>
   `tinyasr${threaded ? "-mt" : ""}${WebAssembly.validate(RELAXED) ? "-relaxed" : ""}.wasm` as const;
 
 async function downloadWasm(name: ReturnType<typeof wasmName>): Promise<ArrayBuffer> {
-  const url = config.wasmBase ? new URL(name, new URL(config.wasmBase, document.baseURI)) : wasmUrl[name]();
+  const url = packageFile(name, wasmUrl[name]);
   const fail = (why: string, cause?: unknown) =>
     new TinyAsrError("download-failed", `Could not load the engine from ${url} (${why}). See configure({ wasmBase }).`, {
       cause,
@@ -97,6 +107,7 @@ export interface LiveJob extends ModelChoice {
 export interface LiveRun {
   done: Promise<unknown>;
   finish(): void;
+  upgrade(choice: ModelChoice): Promise<void>;
 }
 
 export class Engine {
@@ -201,7 +212,7 @@ export class Engine {
     });
   }
 
-  private async withModel<T>(choice: ModelChoice, signal: AbortSignal | undefined, use: (model: string) => Promise<T>) {
+  private async hold(choice: ModelChoice, signal?: AbortSignal): Promise<string> {
     const model = choice.pack.file + (choice.paragraphs ? "+paragraphs" : "");
     const loaded = this.loading.then(async () => {
       if (!this.users.has(model)) await this.load(model, choice, signal);
@@ -209,17 +220,26 @@ export class Engine {
     });
     this.loading = loaded.catch(() => {});
     await loaded;
+    return model;
+  }
+
+  private letGo(model: string): void {
+    this.users.set(model, this.users.get(model)! - 1);
+  }
+
+  private async withModel<T>(choice: ModelChoice, signal: AbortSignal | undefined, use: (model: string) => Promise<T>) {
+    const model = await this.hold(choice, signal);
     try {
       return await use(model);
     } finally {
-      this.users.set(model, this.users.get(model)! - 1);
+      this.letGo(model);
     }
   }
 
   private async load(model: string, { pack, paragraphs }: ModelChoice, signal?: AbortSignal): Promise<void> {
     signal?.throwIfAborted();
-    const fetchModel = async (asset: Asset) => gunzip(await fetchAsset(modelBase(), asset, signal));
-    const [bytes, extra] = await Promise.all([fetchModel(pack), paragraphs ? fetchModel(PARAGRAPHS) : null]);
+    const unpack = async (asset: Asset) => gunzip(await fetchModel(asset, signal));
+    const [bytes, extra] = await Promise.all([unpack(pack), paragraphs ? unpack(PARAGRAPHS) : null]);
     const drop = [...this.users].filter(([, users]) => users === 0).map(([name]) => name);
     for (const name of drop) this.users.delete(name);
     await this.call({ type: "load", model, bytes, paragraphs: extra, drop }, extra ? [bytes, extra] : [bytes]);
@@ -249,13 +269,25 @@ export class Engine {
       finished = true;
       if (id) this.worker.postMessage({ type: "finish", id });
     };
+    let ended = false;
     const done = this.withModel(job, undefined, (model) => {
       id = this.nextId;
       const running = this.call({ type: "live", model, lang, beam, audio }, [audio], job.onUpdate);
       if (finished) finish();
       return running;
     });
-    return { done, finish };
+    const settled = done.then(
+      () => void (ended = true),
+      () => void (ended = true),
+    );
+    const upgrade = async (choice: ModelChoice) => {
+      if (ended) return;
+      const model = await this.hold(choice);
+      if (ended || !id) return this.letGo(model);
+      this.worker.postMessage({ type: "swap", id, model });
+      void settled.then(() => this.letGo(model));
+    };
+    return { done, finish, upgrade };
   }
 
   isLoaded(pack: Pack): boolean {
@@ -296,5 +328,9 @@ export async function isEngineReady(): Promise<boolean> {
 
 export async function ensurePack(pack: Pack, signal?: AbortSignal, onProgress?: ByteProgress): Promise<void> {
   if (active?.isLoaded(pack)) return;
-  await fetchAsset(modelBase(), pack, signal, onProgress);
+  await fetchModel(pack, signal, onProgress);
+}
+
+export async function hasPack(pack: Pack): Promise<boolean> {
+  return !!active?.isLoaded(pack) || isStored(pack);
 }

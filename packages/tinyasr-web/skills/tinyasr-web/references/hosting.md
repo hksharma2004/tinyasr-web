@@ -17,6 +17,7 @@ Vite, while developing:
 
 ```js
 export default {
+  optimizeDeps: { exclude: ["tinyasr-web"] },
   server: {
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",
@@ -70,9 +71,11 @@ Netlify, in `_headers`:
 
 ## The engine files
 
-The engine is four `.wasm` files in `node_modules/tinyasr-web/dist/wasm/`, found with `new URL(..., import.meta.url)`.
-Vite and webpack 5, which Next.js uses, handle this. If a bundler doesn't, the error is `download-failed` and
-mentions the engine. Then copy the folder and point to it:
+The engine is four `.wasm` files in `node_modules/tinyasr-web/dist/wasm/`, next to `spark-en.tzf.bin`, the small
+English model used by `instant`. They are found with `new URL(..., import.meta.url)`. Vite builds and webpack 5, which
+Next.js uses, handle this. Vite's dev server needs `optimizeDeps: { exclude: ["tinyasr-web"] }`, or it looks for them
+in `.vite/deps`. If a bundler doesn't find them, the error is `download-failed` and mentions the engine. Then copy the
+folder and point to it:
 
 ```bash
 cp -r node_modules/tinyasr-web/dist/wasm public/tinyasr

@@ -5,7 +5,6 @@ import { clearSaved, keepDownloads, workOffline } from "./offline.js";
 import { downloadNote, fillPicker, markSaved } from "./picker.js";
 import { clock, createPlayer } from "./player.js";
 import { showStars } from "./stars.js";
-import "./style.css";
 
 const LONGEST = 30 * 60;
 const LARGEST = 100 * 1024 * 1024;

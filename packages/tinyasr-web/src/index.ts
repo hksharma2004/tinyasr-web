@@ -2,7 +2,7 @@ import { SAMPLE_RATE, toPcm, type AudioSource } from "./audio.js";
 import { engine, ensurePack } from "./engine.js";
 import { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 import { resolveLanguage } from "./languages.js";
-import { preload, type PreloadOptions } from "./preload.js";
+import { prepare, type PreloadOptions } from "./preload.js";
 import { Recognizer } from "./recognizer.js";
 
 export type { AudioSource } from "./audio.js";
@@ -13,7 +13,7 @@ export { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 export { languages } from "./languages.js";
 export type { LiveWord } from "./live.js";
 export { isDownloaded, preload, type PreloadOptions, type Progress } from "./preload.js";
-export type { Recognizer, RecognizerEvents, RecognizerState, StartOptions } from "./recognizer.js";
+export type { Recognizer, RecognizerEvents, RecognizerModel, RecognizerState, StartOptions } from "./recognizer.js";
 export {
   SpeechRecognition,
   type SpeechAlternative,
@@ -100,9 +100,10 @@ export async function transcribe(source: AudioSource, options: TranscribeOptions
 export interface RecognizerOptions extends PreloadOptions {
   lang: string;
   beam?: number;
+  instant?: boolean;
 }
 
 export async function createRecognizer(options: RecognizerOptions): Promise<Recognizer> {
-  await preload(options.lang, options);
-  return new Recognizer(options.lang, options.beam ?? 0);
+  const spark = await prepare(options.lang, options);
+  return new Recognizer(options.lang, options.beam ?? 0, spark, options.onProgress);
 }

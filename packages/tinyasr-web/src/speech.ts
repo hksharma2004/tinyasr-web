@@ -1,7 +1,7 @@
 import { TinyAsrError, type TinyAsrErrorCode } from "./errors.js";
 import { wordsToText, type Word } from "./format.js";
 import { resolveLanguage } from "./languages.js";
-import { isDownloaded, preload } from "./preload.js";
+import { isDownloaded, preload, prepare } from "./preload.js";
 import { Recognizer } from "./recognizer.js";
 
 export type SpeechErrorCode =
@@ -90,6 +90,7 @@ export class SpeechRecognition extends EventTarget {
   maxAlternatives = 1;
   processLocally = true;
   punctuation = true;
+  instant = false;
 
   onstart: Handler = null;
   onaudiostart: Handler = null;
@@ -153,6 +154,7 @@ class Session {
   private readonly continuous: boolean;
   private readonly interim: boolean;
   private readonly punctuation: boolean;
+  private readonly instant: boolean;
   private readonly loading = new AbortController();
   private readonly finals: SpeechResult[] = [];
   private mic: Recognizer | null = null;
@@ -173,6 +175,7 @@ class Session {
     this.continuous = target.continuous;
     this.interim = target.interimResults;
     this.punctuation = target.punctuation;
+    this.instant = target.instant;
     void this.open(track);
   }
 
@@ -200,9 +203,9 @@ class Session {
 
   private async open(track: MediaStreamTrack | undefined): Promise<void> {
     try {
-      await preload(this.lang, { signal: this.loading.signal });
+      const spark = await prepare(this.lang, { signal: this.loading.signal, instant: this.instant });
       this.loading.signal.throwIfAborted();
-      const mic = new Recognizer(resolveLanguage(this.lang).code, 0);
+      const mic = new Recognizer(resolveLanguage(this.lang).code, 0, spark);
       mic.on("partial", (words) => this.draft(words));
       mic.on("final", (words) => this.settle(words));
       mic.on("turnEnd", () => this.endSoon());

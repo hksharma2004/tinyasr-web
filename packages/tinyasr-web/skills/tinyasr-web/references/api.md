@@ -33,7 +33,8 @@ Downloads the language if needed and returns a live recognizer.
 | Option | Type | Notes |
 | --- | --- | --- |
 | `lang` | string | Required. |
-| `onProgress` | `({ phase, progress }) => void` | Download progress. |
+| `instant` | boolean | English only. Start with Spark, a 2.5 MB model in the package, and switch to the full model at a pause once it downloads. Ignored once the full model is saved. |
+| `onProgress` | `({ phase, progress }) => void` | Download progress. With `instant`, phase `"upgrade"` reports the full model downloading in the background. |
 | `signal` | AbortSignal | Cancels the download. |
 
 ### Recognizer
@@ -45,6 +46,7 @@ Downloads the language if needed and returns a live recognizer.
 | `on(event, listener)` | Returns a function that removes the listener. |
 | `state` | `"idle"`, `"starting"`, `"listening"` or `"stopping"`. |
 | `time` | Seconds since listening started. |
+| `model` | `"spark"` or `"full"`. Always `"full"` without `instant`. |
 
 `start` options: `stream` (any MediaStream with audio, instead of the microphone), `microphone`
 (MediaTrackConstraints, for example `{ echoCancellation: true, noiseSuppression: true }`; all processing is off by
@@ -56,6 +58,7 @@ default), `context` (an AudioContext to reuse).
 | `final` | `LiveWord[]` | Settled words. Append them. |
 | `turnEnd` | `{ at, probability }` | The speaker seems to have finished. `at` is seconds since start. |
 | `state` | string | The new state. |
+| `upgrade` | `"full"` | With `instant`, the full model took over. |
 | `error` | Error | Listening stopped, for example `microphone-lost`. Text already received stays valid. |
 
 A `LiveWord` is `{ id, text, start, end }`. The `id` stays the same while the word settles, so use it as a list key.
@@ -88,7 +91,7 @@ seek. Longer videos, live streams, hls.js and calls are captioned while playing,
 
 A class with the same interface as the browser's `SpeechRecognition`: `lang`, `continuous`, `interimResults`,
 `maxAlternatives`, `start(track?)`, `stop()`, `abort()`, the `on*` handlers and `addEventListener`. Extra field:
-`punctuation` (true by default). Static `SpeechRecognition.available({ langs })` returns `"available"`,
+`punctuation` (true by default) and `instant` (false by default, English only, same as the `createRecognizer` option). Static `SpeechRecognition.available({ langs })` returns `"available"`,
 `"downloadable"` or `"unavailable"`, and `SpeechRecognition.install({ langs })` downloads them.
 
 Error events use the standard codes: `not-allowed`, `audio-capture`, `language-not-supported`, `network`,

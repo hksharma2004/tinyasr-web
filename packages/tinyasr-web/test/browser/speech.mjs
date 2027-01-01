@@ -68,6 +68,31 @@ export const speech = {
     assert.equal(r.live, "live");
   },
 
+  async "SpeechRecognition can start on Spark"({ open, clip, models }) {
+    models.faults.delay = 60_000;
+    const page = await open({ isolated: true });
+    await follow(page);
+    const { url, transcript } = clip("en", 0);
+    const r = await page.evaluate(async (url) => {
+      const mic = recognition({ lang: "en-US", continuous: true, instant: true });
+      const log = follow(mic);
+      const { stream, play } = await speaker();
+      const started = new Promise((resolve) => (mic.onstart = resolve));
+      mic.start(stream.getAudioTracks()[0]);
+      await started;
+      await play(url);
+      await wait(1);
+      const ended = log.ended();
+      mic.stop();
+      await ended;
+      return log;
+    }, url);
+    const wer = wordErrorRate([transcript], [r.finals.join("")]);
+    assert(wer < 25, `${wer.toFixed(0)}% wrong: ${r.finals.join("")}`);
+    assert.deepEqual(r.errors, []);
+    return `ok (${wer.toFixed(0)}% wrong on Spark)`;
+  },
+
   async "SpeechRecognition ends after one phrase, and can start again"({ open, clip }) {
     const page = await open({ isolated: true });
     await follow(page);

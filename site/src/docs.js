@@ -2,7 +2,6 @@ import { addCopyButtons } from "./copy.js";
 import { all } from "./names.js";
 import { workOffline } from "./offline.js";
 import { showStars } from "./stars.js";
-import "./style.css";
 
 const $ = (id) => document.getElementById(id);
 

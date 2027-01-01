@@ -10,6 +10,9 @@ Speech to text that runs in the browser. No server, no API key, and audio never 
 npm install tinyasr-web
 ```
 
+With Vite, add `optimizeDeps: { exclude: ["tinyasr-web"] }` to `vite.config.js` so the dev server finds the engine
+files.
+
 ## Live microphone
 
 ```js
@@ -26,6 +29,19 @@ await mic.stop();
 ```
 
 Pass `mic.start({ stream })` to use a call or any other `MediaStream` instead of the microphone.
+
+## Start in seconds
+
+The English model is 33 MB. With `instant: true`, typing starts with Spark, a 2.5 MB model that comes with the package,
+and the full model takes over at the next pause once it has downloaded.
+
+```js
+const mic = await createRecognizer({ lang: "en", instant: true });
+
+mic.on("upgrade", () => console.log("now using the full model"));
+```
+
+On a 20 Mbit/s connection the first words came after about 3 seconds instead of 16.
 
 ## Audio or video file
 

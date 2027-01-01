@@ -12,6 +12,7 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="manifest" href="/app.webmanifest" />
+    <link rel="stylesheet" href="/src/style.css" />
     <script type="module" src="/src/docs.js"></script>
   </head>
   <body>
@@ -39,6 +40,7 @@
             <li><a href="#start">Get started</a></li>
             <li><a href="#agents">AI coding agents</a></li>
             <li><a href="#live">Live microphone</a></li>
+            <li><a href="#instant">Start in seconds</a></li>
             <li><a href="#files">Audio and video files</a></li>
             <li><a href="#captions">Video captions</a></li>
             <li><a href="#existing">Existing speech apps</a></li>
@@ -88,6 +90,14 @@ console.log(text);</code></pre></div>
             The first call downloads the language, about 35 MB. The browser keeps it, so later calls start quickly. TypeScript
             types are included.
           </p>
+          <h3>Vite</h3>
+          <p>
+            Vite's dev server can't find the engine files inside the package unless you leave it out of pre-bundling. Builds
+            work either way.
+          </p>
+          <div class="sample"><pre><code data-name="vite-deps">export default {
+  optimizeDeps: { exclude: ["tinyasr-web"] },
+};</code></pre></div>
         </section>
 
         <section id="agents" aria-labelledby="agents-title">
@@ -154,6 +164,7 @@ stopButton.onclick = () =&gt; mic.stop();</code></pre></div>
                 <tr><th scope="row"><code>final</code></th><td>words</td><td>These words are settled. Add them to your text.</td></tr>
                 <tr><th scope="row"><code>turnEnd</code></th><td><code>{ at, probability }</code></td><td>The speaker seems to have finished. <code>at</code> is in seconds since start.</td></tr>
                 <tr><th scope="row"><code>state</code></th><td>a string</td><td><code>idle</code>, <code>starting</code>, <code>listening</code> or <code>stopping</code>.</td></tr>
+                <tr><th scope="row"><code>upgrade</code></th><td><code>"full"</code></td><td>With <a href="#instant"><code>instant</code></a>, the full model has taken over from Spark.</td></tr>
                 <tr><th scope="row"><code>error</code></th><td>an error</td><td>Something stopped it while listening. Text you already received stays valid.</td></tr>
               </tbody>
             </table>
@@ -174,6 +185,34 @@ await mic.start({ stream });</code></pre></div>
           <div class="sample"><pre><code data-name="noise">await mic.start({
   microphone: { echoCancellation: true, noiseSuppression: true },
 });</code></pre></div>
+        </section>
+
+        <section id="instant" aria-labelledby="instant-title">
+          <h2 id="instant-title">Start in seconds</h2>
+          <p>
+            The English model is 33 MB, so the first visit waits for it. With <code>instant</code>, the recognizer starts
+            with Spark, a 2.5 MB English model that comes with the package, and downloads the full model while you talk. It
+            switches at the next pause, without stopping the microphone.
+          </p>
+          <div class="sample"><pre><code data-name="instant">const mic = await createRecognizer({
+  lang: "en",
+  instant: true,
+  onProgress: ({ phase, progress }) =&gt; {
+    if (phase === "upgrade") bar.value = progress;
+  },
+});
+
+mic.on("upgrade", () =&gt; (bar.hidden = true));</code></pre></div>
+          <p>
+            On a 20 Mbit/s connection with nothing saved, the first words appeared after about 3 seconds instead of 16.
+            Spark makes more mistakes: 10 wrong words per 100 on clear read speech, against 3.4 for the full model. Use it to
+            start, not to stay.
+          </p>
+          <p>
+            <code>mic.model</code> is <code>"spark"</code> or <code>"full"</code>. Once the full model is saved,
+            <code>instant</code> changes nothing. It only works for English for now, and other languages ignore it. For
+            <a href="#existing">SpeechRecognition</a>, set <code>recognition.instant = true</code>.
+          </p>
         </section>
 
         <section id="files" aria-labelledby="files-title">
@@ -490,6 +529,7 @@ Cross-Origin-Embedder-Policy: require-corp</code></pre></div>
           </p>
           <h3>Vite, while developing</h3>
           <div class="sample"><pre><code data-name="vite">export default {
+  optimizeDeps: { exclude: ["tinyasr-web"] },
   server: {
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",

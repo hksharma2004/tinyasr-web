@@ -17,6 +17,7 @@ let vad: Uint8Array;
 const models = new Map<string, number>();
 const cancelled = new Set<number>();
 const lives = new Map<number, () => void>();
+const swaps = new Map<number, (model: number) => void>();
 
 const now = () => performance.now() / 1000;
 
@@ -143,11 +144,15 @@ async function transcribeFile(m: Extract<Request, { type: "file" }> & { id: numb
 
 async function transcribeLive(m: Extract<Request, { type: "live" }> & { id: number }): Promise<boolean> {
   const { id, audio, lang, beam } = m;
-  const model = models.get(m.model)!;
+  let model = models.get(m.model)!;
   const live = new LiveTranscriber(
     (lowPower) => native.openSession(model, lang, lowPower ? 1 : beam, lowPower),
     (event) => post({ id, ...event }),
   );
+  swaps.set(id, (next) => {
+    model = next;
+    live.upgrade();
+  });
   const queue: Float32Array[] = [];
   let ended = false;
   let wake = () => {};
@@ -178,6 +183,7 @@ async function transcribeLive(m: Extract<Request, { type: "live" }> & { id: numb
     live.free();
     audio.close();
     lives.delete(id);
+    swaps.delete(id);
   }
 }
 
@@ -194,6 +200,11 @@ function concat(blocks: Float32Array[]): Float32Array {
 self.onmessage = async ({ data: m }: MessageEvent<ToWorker>) => {
   if (m.type === "finish") {
     lives.get(m.id)?.();
+    return;
+  }
+  if (m.type === "swap") {
+    const next = models.get(m.model);
+    if (next !== undefined) swaps.get(m.id)?.(next);
     return;
   }
   if (m.type === "cancel") {
