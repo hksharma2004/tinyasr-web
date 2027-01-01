@@ -28,7 +28,8 @@ const MESSAGES = {
 };
 const needsInternet = () => {
   const { english, megabytes } = find(lang);
-  return `${english} isn't on this device yet. Connect to the internet once to download it (${megabytes} MB).`;
+  const size = lang === "en" ? "2.5 MB to start" : `${megabytes} MB`;
+  return `${english} isn't on this device yet. Connect to the internet once to download it (${size}).`;
 };
 const explain = (err) => (err.code === "offline" ? needsInternet() : (MESSAGES[err.code] ?? err.message));
 const say = (text) => {
@@ -52,6 +53,8 @@ function setMode(next) {
   if (next === "idle") showProgress(null);
   if (next === "idle" || next === "listening") markSaved($("lang"), $("wall"));
   if (next !== "listening") clearInterval(timer);
+  const busy = next === "listening" && recognizer?.model === "spark";
+  for (const mascot of document.querySelectorAll(".mascot")) mascot.classList.toggle("busy", busy);
   $("exports").hidden = !words.length || next === "listening" || next === "stopping";
 }
 
@@ -87,8 +90,8 @@ async function ready() {
   const saved = await isDownloaded(lang).catch(() => false);
   if (lang !== asked || mode !== "idle") return;
   if (!saved && !navigator.onLine) return say(needsInternet());
-  const instant = lang === "en" ? " Live typing starts in seconds while it downloads." : "";
-  say(saved ? `${find(lang).english} is ready on this device.` : downloadNote(lang) + instant);
+  const note = lang === "en" ? "English needs only 2.5 MB to start. Live typing begins in seconds while the full model downloads." : downloadNote(lang);
+  say(saved ? `${find(lang).english} is ready on this device.` : note);
 }
 
 async function choose(code) {
@@ -99,6 +102,7 @@ async function choose(code) {
     if (button.value === code) button.scrollIntoView({ block: "nearest", inline: "center" });
   }
   if (!words.length) $("text").lang = htmlLang(code);
+  showMascot(code === "en");
   await ready();
 }
 
@@ -113,7 +117,15 @@ function showModel(progress) {
   $("model-name").textContent = "Spark";
 }
 
+function showMascot(visible) {
+  const mascot = $("mascot");
+  if (mascot.hidden === !visible) return;
+  mascot.hidden = !visible;
+  mascot.classList.remove("open");
+}
+
 function fullModel() {
+  for (const mascot of document.querySelectorAll(".mascot")) mascot.classList.remove("busy");
   const model = $("model");
   if (model.hidden) return;
   model.classList.add("done");
@@ -280,6 +292,30 @@ $("exports").onclick = async ({ target }) => {
   await navigator.clipboard.writeText(wordsToText(words));
   say("Copied.");
 };
+
+function openCorner(open) {
+  $("corner").classList.toggle("open", open);
+  $("corner-spark").ariaExpanded = String(open);
+}
+
+function closeSparks() {
+  $("mascot").classList.remove("open");
+  openCorner(false);
+}
+
+$("corner-spark").append($("mascot").querySelector("svg").cloneNode(true));
+$("mascot").onclick = (event) => {
+  event.stopPropagation();
+  openCorner(false);
+  $("mascot").classList.toggle("open");
+};
+$("corner").onclick = (event) => event.stopPropagation();
+$("corner-spark").onclick = () => {
+  $("mascot").classList.remove("open");
+  openCorner(!$("corner").classList.contains("open"));
+};
+document.addEventListener("click", closeSparks);
+document.addEventListener("keydown", (event) => event.key === "Escape" && closeSparks());
 
 $("copy").onclick = async () => {
   await navigator.clipboard.writeText($("command").textContent);

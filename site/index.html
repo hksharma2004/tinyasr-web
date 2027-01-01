@@ -49,6 +49,43 @@
             <div class="bar">
               <label for="lang">Language</label>
               <select id="lang"></select>
+              <button id="mascot" class="mascot" type="button" aria-label="Spark" aria-describedby="meet" hidden>
+                <svg viewBox="120 75 784 874" shape-rendering="crispEdges" aria-hidden="true">
+                  <g fill="#ff6b0a">
+                    <rect x="624" y="75" width="56" height="56" />
+                    <rect x="512" y="131" width="168" height="56" />
+                    <rect x="456" y="187" width="224" height="56" />
+                    <rect x="344" y="243" width="280" height="56" />
+                    <rect x="736" y="243" width="56" height="56" />
+                    <rect x="232" y="299" width="56" height="56" />
+                    <rect x="344" y="299" width="448" height="56" />
+                    <rect x="176" y="355" width="672" height="56" />
+                    <rect x="176" y="411" width="728" height="56" />
+                    <rect x="120" y="467" width="784" height="224" />
+                    <rect x="232" y="691" width="616" height="56" />
+                    <rect x="400" y="747" width="336" height="56" />
+                  </g>
+                  <g fill="#df4900">
+                    <rect x="176" y="691" width="56" height="56" />
+                    <rect x="232" y="747" width="168" height="56" />
+                    <rect x="736" y="747" width="56" height="56" />
+                    <rect x="344" y="803" width="336" height="56" />
+                  </g>
+                  <g fill="#1a1a1a">
+                    <g class="eyes">
+                      <rect x="288" y="456" width="106" height="174" />
+                      <rect x="624" y="456" width="106" height="174" />
+                    </g>
+                    <rect x="456" y="635" width="112" height="48" />
+                    <rect x="260" y="851" width="168" height="98" />
+                    <rect x="596" y="851" width="168" height="98" />
+                  </g>
+                </svg>
+                <span id="meet" class="meet" role="tooltip">
+                  <strong>Meet Spark.</strong>
+                  English starts on this 2.5 MB model, so live typing begins in seconds.
+                </span>
+              </button>
             </div>
 
             <div id="sheet" class="sheet" tabindex="0" role="log" aria-label="Transcript">
@@ -84,6 +121,21 @@
         </section>
       </div>
     </main>
+
+    <aside id="corner" class="corner" aria-label="Spark">
+      <div id="corner-meet" class="meet">
+        <strong>Meet Spark.</strong>
+        <p>A 2.5 MB English model that comes inside tinyasr-web.</p>
+        <ul>
+          <li>First words in about 3 seconds on a first visit at 20 Mbps, where the full model takes about 15.</li>
+          <li>Runs on your device. No server, no API key, no account.</li>
+          <li>The full 33 MB model downloads behind it and takes over at the next pause, so you keep talking.</li>
+          <li>Once the full model is saved, later visits use it straight away.</li>
+        </ul>
+        <p>Turn it on with <code>instant: true</code>. <a href="/docs/#instant">Read how it works</a></p>
+      </div>
+      <button id="corner-spark" class="mascot" type="button" aria-label="Meet Spark" aria-expanded="false" aria-controls="corner-meet"></button>
+    </aside>
 
     <footer class="install">
       <span>Add it to your app</span>

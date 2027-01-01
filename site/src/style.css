@@ -395,6 +395,233 @@ h3 {
   opacity: 0;
 }
 
+.mascot {
+  position: relative;
+  min-height: 0;
+  margin: -0.4rem 0.15rem -0.15rem auto;
+  padding: 0;
+  background: none;
+  border: 0;
+  border-radius: 0.4rem;
+  animation: drop 0.75s cubic-bezier(0.3, 0, 0.4, 1) both;
+}
+
+.mascot svg {
+  display: block;
+  width: 2.3rem;
+  height: auto;
+  transform-origin: 50% 100%;
+  animation: bob 1.8s ease-in-out infinite;
+}
+
+.mascot .eyes {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: blink 4.2s infinite;
+}
+
+.mascot:hover svg,
+.mascot.open svg,
+.corner.open .mascot svg {
+  animation: hop 0.45s ease-out;
+}
+
+.mascot.busy svg {
+  animation: hop 0.5s ease-in-out infinite;
+}
+
+.meet {
+  position: absolute;
+  top: calc(100% + 0.7rem);
+  right: -0.35rem;
+  z-index: 5;
+  display: block;
+  width: min(17rem, calc(100vw - 3rem));
+  padding: 0.75rem 0.9rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  line-height: 1.5;
+  color: var(--soft);
+  text-align: left;
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  box-shadow: 0 0.5rem 1.5rem rgb(0 0 0 / 8%);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateY(-0.3rem);
+  transition:
+    opacity 0.15s,
+    transform 0.15s,
+    visibility 0.15s;
+  cursor: default;
+}
+
+.meet::before {
+  content: "";
+  position: absolute;
+  top: -0.4rem;
+  right: 1.15rem;
+  width: 0.7rem;
+  height: 0.7rem;
+  background: #fff;
+  border: solid var(--line);
+  border-width: 1px 0 0 1px;
+  transform: rotate(45deg);
+}
+
+.meet strong {
+  display: block;
+  margin-bottom: 0.15rem;
+  font-size: 1rem;
+  font-weight: 650;
+  color: var(--text);
+}
+
+.meet p + p,
+.meet ul + p {
+  margin-top: 0.5rem;
+}
+
+.meet ul {
+  margin-top: 0.5rem;
+  padding-left: 1.1rem;
+}
+
+.meet li + li {
+  margin-top: 0.25rem;
+}
+
+.meet li::marker {
+  color: var(--orange);
+}
+
+.meet code {
+  padding: 0.05rem 0.3rem;
+  font-size: 0.85em;
+  color: var(--text);
+  background: var(--panel);
+  border-radius: 0.25rem;
+}
+
+.meet a {
+  color: var(--text);
+}
+
+.corner {
+  position: fixed;
+  right: 1.25rem;
+  bottom: 1rem;
+  z-index: 10;
+}
+
+.corner .mascot {
+  display: block;
+  margin: 0;
+  animation-delay: 0.5s;
+}
+
+.corner .mascot svg {
+  width: 2.6rem;
+}
+
+.corner .meet {
+  top: auto;
+  right: -0.2rem;
+  bottom: calc(100% + 0.8rem);
+  width: min(21rem, calc(100vw - 2rem));
+  padding: 0.9rem 1rem;
+  transform: translateY(0.3rem);
+}
+
+.corner .meet::before {
+  top: auto;
+  right: 1.2rem;
+  bottom: -0.4rem;
+  border-width: 0 1px 1px 0;
+}
+
+.corner .meet::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  right: 0;
+  left: 0;
+  height: 0.9rem;
+}
+
+.mascot:hover .meet,
+.mascot:focus-visible .meet,
+.mascot.open .meet,
+.corner:hover .meet,
+.corner:has(.mascot:focus-visible) .meet,
+.corner.open .meet {
+  opacity: 1;
+  visibility: visible;
+  transform: none;
+}
+
+@keyframes drop {
+  0% {
+    opacity: 0;
+    transform: translateY(-3rem);
+  }
+  20% {
+    opacity: 1;
+  }
+  55% {
+    transform: translateY(0) scale(1.18, 0.78);
+  }
+  72% {
+    transform: translateY(-0.5rem) scale(0.94, 1.06);
+  }
+  88% {
+    transform: translateY(0) scale(1.05, 0.95);
+  }
+  100% {
+    transform: none;
+  }
+}
+
+@keyframes bob {
+  50% {
+    transform: translateY(-0.12rem) scale(0.98, 1.03);
+  }
+}
+
+@keyframes hop {
+  40% {
+    transform: translateY(-0.45rem) scale(0.95, 1.06);
+  }
+  75% {
+    transform: translateY(0) scale(1.08, 0.92);
+  }
+}
+
+@keyframes blink {
+  0%,
+  92%,
+  97%,
+  100% {
+    transform: none;
+  }
+  94.5% {
+    transform: scaleY(0.12);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mascot,
+  .mascot svg,
+  .mascot .eyes {
+    animation: none !important;
+  }
+
+  .meet {
+    transition: none;
+  }
+}
+
 button,
 select {
   min-height: 2.75rem;
@@ -1476,6 +1703,12 @@ th code {
     flex-wrap: nowrap;
     gap: 0.6rem;
     padding-block: 0.4rem 0.9rem;
+    padding-right: 4rem;
+  }
+
+  .corner {
+    right: 0.9rem;
+    bottom: 0.95rem;
   }
 
   .install code {
@@ -1497,6 +1730,20 @@ th code {
     flex: 1;
     min-width: 0;
     padding: 0 0.5rem;
+  }
+
+  .bar:has(> .mascot:not([hidden])) {
+    flex-wrap: nowrap;
+  }
+
+  .bar:has(> .mascot:not([hidden])) select {
+    flex: 1;
+    width: auto;
+  }
+
+  .bar > .mascot {
+    flex: none;
+    padding: 0;
   }
 
   .exports {
@@ -1687,5 +1934,19 @@ th code {
   .top nav .coffee,
   .top nav .star {
     order: 1;
+  }
+}
+
+@media (max-width: 22rem) {
+  .install {
+    padding-inline: 0.75rem 3.4rem;
+  }
+
+  .corner {
+    right: 0.6rem;
+  }
+
+  .corner .mascot svg {
+    width: 2.2rem;
   }
 }
