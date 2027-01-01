@@ -2050,8 +2050,8 @@ th code {
   }
 }
 
-.sponsor .lead {
-  max-width: 40rem;
+.showcase.sponsor {
+  max-width: 42.5rem;
 }
 
 .goal {
