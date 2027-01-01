@@ -10,7 +10,7 @@ const $ = (id) => document.getElementById(id);
 $("goal-language").textContent = goal.language;
 $("goal-bar").max = goal.target;
 $("goal-bar").value = Math.min(goal.raised, goal.target);
-$("goal-text").textContent = `$${goal.raised} of $${goal.target} raised`;
+$("goal-text").textContent = `$${goal.raised} of $${goal.target}`;
 
 if (sponsors.length) {
   for (const sponsor of sponsors) {
