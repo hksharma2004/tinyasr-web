@@ -39,6 +39,6 @@ export default {
   build: {
     target: "es2022",
     assetsDir: "files",
-    rolldownOptions: { input: ["index.html", "docs/index.html", "captions/index.html", "showcase/index.html"] },
+    rolldownOptions: { input: ["index.html", "docs/index.html", "captions/index.html", "showcase/index.html", "sponsor/index.html"] },
   },
 };
