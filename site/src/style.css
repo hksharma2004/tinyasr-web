@@ -478,6 +478,16 @@ h3 {
   color: var(--text);
 }
 
+.meet.short {
+  width: max-content;
+  padding: 0.5rem 0.8rem;
+}
+
+.meet.short strong {
+  margin: 0;
+  font-size: 0.9rem;
+}
+
 .meet p + p,
 .meet ul + p {
   margin-top: 0.5rem;
