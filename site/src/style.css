@@ -245,6 +245,71 @@ h3 {
   font-size: 0.9rem;
 }
 
+.backing {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  margin-top: auto;
+  padding-top: 1rem;
+}
+
+.backing > a {
+  flex: none;
+  font-size: 0.875rem;
+  color: var(--soft);
+  text-decoration: none;
+}
+
+.backing > a:hover {
+  color: var(--text);
+  text-decoration: underline;
+}
+
+#backing {
+  display: grid;
+  flex: 1;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+
+.slot {
+  display: grid;
+  place-items: center;
+  height: 2.75rem;
+  padding: 0 0.6rem;
+  overflow: hidden;
+  font-size: 0.8rem;
+  color: #9a9a9a;
+  white-space: nowrap;
+  text-decoration: none;
+  text-overflow: ellipsis;
+  border: 1.5px dashed #d6d6d6;
+  border-radius: 0.6rem;
+  transition:
+    color 0.15s,
+    border-color 0.15s;
+}
+
+.slot:hover {
+  color: var(--orange);
+  border-color: var(--orange);
+}
+
+.slot.taken {
+  font-weight: 600;
+  color: var(--text);
+  border-style: solid;
+  border-color: var(--line);
+}
+
+.slot img {
+  max-width: 100%;
+  max-height: 1.6rem;
+}
+
 .languages > p {
   margin-top: 0.4rem;
   color: var(--soft);
@@ -393,6 +458,10 @@ h3 {
 
 .model.leaving {
   opacity: 0;
+}
+
+.bar:has(> .mascot:not([hidden])) {
+  flex-wrap: nowrap;
 }
 
 .mascot {
@@ -1514,7 +1583,8 @@ th code {
   }
 
   .languages h2,
-  .languages p {
+  .languages p,
+  .backing {
     display: none;
   }
 
@@ -1740,10 +1810,6 @@ th code {
     flex: 1;
     min-width: 0;
     padding: 0 0.5rem;
-  }
-
-  .bar:has(> .mascot:not([hidden])) {
-    flex-wrap: nowrap;
   }
 
   .bar:has(> .mascot:not([hidden])) select {

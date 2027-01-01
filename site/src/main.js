@@ -3,6 +3,7 @@ import { createRecognizer, isDownloaded, transcribe, wordsToSrt, wordsToText, wo
 import { all, find, htmlLang } from "./names.js";
 import { keepDownloads, workOffline } from "./offline.js";
 import { downloadNote, fillPicker, markSaved } from "./picker.js";
+import { sponsors } from "./sponsors.json";
 import { showStars } from "./stars.js";
 
 inject();
@@ -331,5 +332,24 @@ const wanted = [new URLSearchParams(location.search).get("lang"), ...navigator.l
 setMode("idle");
 choose(wanted.find((code) => code && find(code)) ?? "en");
 addEventListener("focus", () => markSaved($("lang"), $("wall")));
+for (let i = 0; i < Math.max(3, sponsors.length); i++) {
+  const sponsor = sponsors[i];
+  const slot = document.createElement("a");
+  slot.className = sponsor ? "slot taken" : "slot";
+  slot.href = sponsor?.url ?? "/sponsor/";
+  if (sponsor?.url) slot.rel = "noopener";
+  if (sponsor?.logo) {
+    const logo = document.createElement("img");
+    logo.src = `/sponsors/${sponsor.logo}`;
+    logo.alt = sponsor.name;
+    slot.append(logo);
+  } else {
+    slot.textContent = sponsor?.name ?? "Your logo here";
+  }
+  const item = document.createElement("li");
+  item.append(slot);
+  $("backing").append(item);
+}
+
 workOffline();
 showStars();
