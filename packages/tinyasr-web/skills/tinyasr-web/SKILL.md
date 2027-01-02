@@ -1,6 +1,6 @@
 ---
 name: tinyasr-web
-description: Add speech to text to a web page or web app with the tinyasr-web npm package, which runs entirely in the browser with no server or API key. Use it for live microphone dictation, voice input, transcribing audio or video files, SRT or VTT subtitles, automatic captions on a video or audio element, a React dictation button, or replacing webkitSpeechRecognition and react-speech-recognition with a private, on-device version.
+description: Add speech to text to a web page or web app with the tinyasr-web npm package, which runs entirely in the browser with no server or API key. Use it for live microphone dictation, voice input, transcribing audio or video files, SRT or VTT subtitles, automatic captions on a video or audio element, a mic button on a text box, a React dictation hook, or replacing webkitSpeechRecognition and react-speech-recognition with a private, on-device version.
 ---
 
 # tinyasr-web
@@ -26,8 +26,8 @@ fails with `download-failed` and "Could not load the engine from .../.vite/deps/
    `useEffect`, `onMounted` or `onMount`, inside a `"use client"` component for Next.js. Importing it on the server is
    safe; calling it there is not.
 2. Start the microphone from a click or tap, on HTTPS or localhost. Browsers block it otherwise.
-3. `lang` is required. One language per recognizer, no auto-detect. Regional codes like `en-US` work. See
-   [references/languages.md](references/languages.md).
+3. `lang` is required, except for `addMic` and `useDictation`, which default to English. One language per recognizer,
+   no auto-detect. Regional codes like `en-US` work. See [references/languages.md](references/languages.md).
 4. The first use of a language downloads about 35 MB. Always show progress with `onProgress`, or call `preload(lang)`
    earlier, for example when the page opens or the user picks a language. For English live dictation, pass
    `instant: true` to start in seconds with a small model and switch to the full one automatically.
@@ -97,51 +97,46 @@ This adds "English (auto)" to the player's captions menu. Nothing downloads unti
 `captions.remove()` exist. A video from another site needs `crossorigin="anonymous"` and CORS headers. YouTube
 embeds and protected videos can't be captioned.
 
+## Mic button on a text box
+
+For voice typing in an existing input or textarea, use `addMic` instead of wiring a recognizer by hand:
+
+```js
+import { addMic } from "tinyasr-web";
+
+const mic = addMic(document.querySelector("#message"), { lang: "en" });
+// later: mic.remove();
+```
+
+It adds a round mic button after the field and types at the cursor, replacing the draft as words settle. It fires
+`input` events and sets the value the way React and Vue expect, so controlled fields stay in sync. English starts on
+Spark. Style it through `.tinyasr-mic` and its `data-state` (`idle`, `starting`, `listening`, `stopping`), or pass
+`{ button }` to use an existing button. In React, call it in `useEffect` with a ref and return `mic.remove`.
+
 ## React
 
 ```jsx
-import { useEffect, useRef, useState } from "react";
-import { createRecognizer, wordsToText } from "tinyasr-web";
+import { useDictation } from "tinyasr-web/react";
 
-export function useDictation(lang = "en") {
-  const mic = useRef(null);
-  const [state, setState] = useState("idle");
-  const [progress, setProgress] = useState(1);
-  const [text, setText] = useState("");
-  const [draft, setDraft] = useState("");
-  const [error, setError] = useState(null);
+export function Dictation() {
+  const { text, interim, state, listening, model, error, toggle, reset } = useDictation({ lang: "en" });
 
-  useEffect(() => {
-    return () => {
-      mic.current?.stop();
-      mic.current = null;
-    };
-  }, [lang]);
-
-  async function start() {
-    setError(null);
-    setState("starting");
-    try {
-      if (!mic.current) {
-        const recognizer = await createRecognizer({ lang, onProgress: (p) => setProgress(p.progress) });
-        recognizer.on("state", setState);
-        recognizer.on("partial", (words) => setDraft(wordsToText(words)));
-        recognizer.on("final", (words) => setText((old) => `${old} ${wordsToText(words)}`.trim()));
-        recognizer.on("error", setError);
-        mic.current = recognizer;
-      }
-      await mic.current.start();
-    } catch (err) {
-      setState("idle");
-      setError(err);
-    }
-  }
-
-  return { state, progress, text, draft, error, start, stop: () => mic.current?.stop(), setText };
+  return (
+    <>
+      <button onClick={toggle} disabled={state === "starting" || state === "stopping"}>
+        {listening ? "Stop" : "Speak"}
+      </button>
+      <p>{text}</p>
+      {error && <p role="alert">{error.message}</p>}
+    </>
+  );
 }
 ```
 
-Show `progress` while `state` is `"starting"` on the first use. Disable the button while starting or stopping.
+`text` is everything heard so far, `interim` the draft at its end. Nothing downloads until the first `start()`. English
+starts on Spark and `model` turns to `"full"` when the full model takes over. It stops by itself on unmount, and a new
+`lang` starts fresh. Pass `onProgress` to show the download for other languages. The hook file starts with
+`"use client"`, so it works in Next.js components.
 
 ## Replacing SpeechRecognition
 

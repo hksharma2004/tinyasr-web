@@ -40,6 +40,22 @@ await Promise.all([
       __ENGINE_VERSION__: JSON.stringify(engineVersion),
     },
   }),
+  build({
+    ...common,
+    entryPoints: ["src/react.ts"],
+    format: "esm",
+    outfile: "dist/react.js",
+    banner: { js: '"use client";' },
+    external: ["react"],
+    plugins: [
+      {
+        name: "main-entry",
+        setup(b) {
+          b.onResolve({ filter: /^\.\/index\.js$/ }, () => ({ path: "./index.js", external: true }));
+        },
+      },
+    ],
+  }),
   (async () =>
     execFileSync("npx", ["tsc", "--declaration", "--emitDeclarationOnly", "--stripInternal"], { stdio: "inherit" }))(),
 ]);

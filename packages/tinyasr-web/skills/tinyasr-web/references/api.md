@@ -63,6 +63,47 @@ default), `context` (an AudioContext to reuse).
 
 A `LiveWord` is `{ id, text, start, end }`. The `id` stays the same while the word settles, so use it as a list key.
 
+## addMic(field, options): Mic
+
+Adds a mic button to an `<input>` or `<textarea>` and types what is said at the cursor. Nothing downloads until the
+first click.
+
+| Option | Type | Notes |
+| --- | --- | --- |
+| `lang` | string | Default `"en"`. |
+| `instant` | boolean | Default `true`. English starts on Spark. |
+| `button` | HTMLButtonElement | Use this button instead of adding one. |
+| `onProgress` | `({ phase, progress }) => void` | Download progress. |
+| `onError` | `(error) => void` | Default: a console warning. |
+
+| Member | Notes |
+| --- | --- |
+| `button` | The button. It has `data-state` and, once started, `data-model`. |
+| `state` | `"idle"`, `"starting"`, `"listening"` or `"stopping"`. |
+| `model` | `"spark"`, `"full"`, or `null` before the first start. |
+| `start()`, `stop()` | Promises. The button calls them too. |
+| `remove()` | Stops, takes the button away and lets go of the field. |
+
+## useDictation(options): Dictation
+
+From `tinyasr-web/react`. Needs React 18 or later.
+
+| Option | Type | Notes |
+| --- | --- | --- |
+| `lang` | string | Default `"en"`. Changing it stops and starts fresh. |
+| `instant` | boolean | Default `true`. |
+| `onProgress` | `({ phase, progress }) => void` | Download progress. |
+
+| Returns | Notes |
+| --- | --- |
+| `text` | Everything heard, with the draft at the end. |
+| `final`, `interim` | The settled part and the draft. |
+| `state`, `listening` | Recognizer state, and whether it is `"listening"`. |
+| `model` | `"spark"`, `"full"`, or `null` before the first start. |
+| `error` | The last error, or `null`. |
+| `start(options?)`, `stop()`, `toggle()` | Same `start` options as a recognizer. Call from a click. |
+| `reset()` | Clears the text. |
+
 ## caption(media, options): Captions
 
 Adds automatic captions to a `<video>` or `<audio>` element. Returns at once; work starts when the track is turned on.

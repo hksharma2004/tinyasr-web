@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { fileURLToPath } from "node:url";
+import { build } from "esbuild";
 import * as playwright from "playwright";
 import { wordErrorRate } from "../wer.mjs";
 
@@ -123,6 +124,124 @@ export const live = {
     const packs = models.requests.filter((q) => q.file.endsWith(".tzf.gz")).map((q) => q.file);
     assert.deepEqual(packs, ["en-ru-uk.tzf.gz"]);
     return `ok (ready in ${(r.ready / 1000).toFixed(1)}s, switched after ${r.upgrades[0].words} of ${r.words.length} words)`;
+  },
+
+  async "types into a text box from a mic button"({ open, clip, models }) {
+    models.faults.delay = 4000;
+    const page = await open({ isolated: true });
+    const clips = [clip("en", 0), clip("en", 1)];
+    await page.evaluate(async () => {
+      const box = document.createElement("textarea");
+      box.value = "Dear team, thanks.";
+      document.body.append(box);
+      const { stream, play } = await speaker();
+      box.focus();
+      box.setSelectionRange(10, 10);
+      MediaDevices.prototype.getUserMedia = async () => stream;
+      window.play = play;
+      window.seen = { inputs: 0, states: [] };
+      box.addEventListener("input", () => seen.inputs++);
+      window.mic = asr.addMic(box);
+      new MutationObserver(() => seen.states.push(mic.button.dataset.state)).observe(mic.button, {
+        attributeFilter: ["data-state"],
+      });
+    });
+    await page.click(".tinyasr-mic");
+    const r0 = await page.evaluate(async (urls) => {
+      while (mic.state !== "listening") await wait(0.05);
+      const model = mic.model;
+      for (const url of urls) {
+        await play(url);
+        await wait(1);
+      }
+      return { model, pressed: mic.button.ariaPressed };
+    }, clips.map((c) => c.url));
+    await page.click(".tinyasr-mic");
+    const r = await page.evaluate(async () => {
+      while (mic.state !== "idle") await wait(0.05);
+      const value = document.querySelector("textarea").value;
+      mic.remove();
+      return { value, ...seen, left: document.querySelectorAll(".tinyasr-mic").length, label: mic.button.ariaLabel };
+    });
+    assert.equal(r0.model, "spark");
+    assert.equal(r0.pressed, "true");
+    assert(r.value.startsWith("Dear team, "), r.value);
+    assert(r.value.endsWith(" thanks."), r.value);
+    const spoken = r.value.slice("Dear team, ".length, -" thanks.".length);
+    const wer = wordErrorRate([clips.map((c) => c.transcript).join(" ")], [spoken]);
+    assert(wer < 20, `${wer.toFixed(0)}% wrong: ${spoken}`);
+    assert(r.inputs > 2, `${r.inputs} input events`);
+    assert.deepEqual(r.states.filter((s, i) => s !== r.states[i - 1]), ["starting", "listening", "stopping", "idle"]);
+    assert.equal(r.left, 0);
+    return `ok (${spoken.split(" ").length} words typed)`;
+  },
+
+  async "dictates in React, into state and into a controlled text box"({ open, clip, models }) {
+    models.faults.delay = 4000;
+    await build({
+      entryPoints: [fileURLToPath(new URL("react-app.mjs", import.meta.url))],
+      bundle: true,
+      format: "esm",
+      outfile: fileURLToPath(new URL("../../.cache/react-app.js", import.meta.url)),
+      external: ["/dist/*"],
+      plugins: [
+        {
+          name: "engine",
+          setup(b) {
+            b.onResolve({ filter: /^\.\/index\.js$/ }, () => ({ path: "/dist/index.js", external: true }));
+          },
+        },
+      ],
+      define: { "process.env.NODE_ENV": '"development"' },
+      logLevel: "error",
+    });
+    const page = await open({ isolated: true });
+    const clips = [clip("en", 0), clip("en", 1)];
+    await page.evaluate(async () => {
+      const speakers = [await speaker(), await speaker()];
+      MediaDevices.prototype.getUserMedia = async () => speakers[0].stream;
+      window.play = (url) => speakers[0].play(url);
+      window.nextSpeaker = () => speakers.shift();
+      await import("/.cache/react-app.js");
+      mountApp();
+      while (!window.mic) await wait(0.05);
+    });
+    const say = (urls) =>
+      page.evaluate(async (urls) => {
+        for (const url of urls) {
+          await play(url);
+          await wait(1);
+        }
+      }, urls);
+    const until = (check) => page.waitForFunction(check, null, { timeout: 60000 });
+
+    await page.click("#toggle");
+    await until(() => dictation.listening);
+    const first = await page.evaluate(() => dictation.model);
+    await say(clips.map((c) => c.url));
+    await page.click("#toggle");
+    await until(() => dictation.state === "idle");
+    const hook = await page.evaluate(() => {
+      nextSpeaker();
+      return { text: dictation.text, shown: document.querySelector("#said").textContent };
+    });
+
+    await page.click(".tinyasr-mic");
+    await until(() => mic.state === "listening");
+    await say([clips[0].url]);
+    await page.click(".tinyasr-mic");
+    await until(() => mic.state === "idle");
+    const box = await page.evaluate(() => ({ value: document.querySelector("textarea").value, state: note }));
+
+    assert.equal(first, "spark");
+    assert.equal(hook.shown, hook.text);
+    const wer = wordErrorRate([clips.map((c) => c.transcript).join(" ")], [hook.text]);
+    assert(wer < 20, `${wer.toFixed(0)}% wrong: ${hook.text}`);
+    assert.equal(box.state, box.value, "React state did not follow the text box");
+    assert(box.value.startsWith("Hello "), box.value);
+    const typed = wordErrorRate([clips[0].transcript], [box.value.slice("Hello ".length)]);
+    assert(typed < 25, `${typed.toFixed(0)}% wrong: ${box.value}`);
+    return `ok (${hook.text.split(" ").length} words in state)`;
   },
 
   async "uses the full model straight away once it is downloaded"({ open }) {

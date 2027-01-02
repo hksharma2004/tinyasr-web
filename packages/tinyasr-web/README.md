@@ -43,6 +43,35 @@ mic.on("upgrade", () => console.log("now using the full model"));
 
 On a 20 Mbit/s connection the first words came after about 3 seconds instead of 16.
 
+## Mic button for any text box
+
+```js
+import { addMic } from "tinyasr-web";
+
+addMic(document.querySelector("textarea"));
+```
+
+This puts a mic button next to the field and types what you say at the cursor. English starts on Spark, so the first words come in seconds. It works with fields that React or Vue control too. Pass `{ lang: "hi" }` for another language, or `{ button }` to use your own.
+
+## React
+
+```jsx
+import { useDictation } from "tinyasr-web/react";
+
+function Note() {
+  const { text, listening, toggle } = useDictation();
+
+  return (
+    <>
+      <button onClick={toggle}>{listening ? "Stop" : "Speak"}</button>
+      <p>{text}</p>
+    </>
+  );
+}
+```
+
+English starts on Spark and moves to the full model on its own, and `model` says which one is in use.
+
 ## Audio or video file
 
 ```js

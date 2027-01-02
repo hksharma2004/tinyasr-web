@@ -12,6 +12,7 @@ export { TinyAsrError, type TinyAsrErrorCode } from "./errors.js";
 export { wordsToSrt, wordsToText, wordsToVtt, type Word } from "./format.js";
 export { languages } from "./languages.js";
 export type { LiveWord } from "./live.js";
+export { addMic, type Mic, type MicOptions } from "./mic.js";
 export { isDownloaded, preload, type PreloadOptions, type Progress } from "./preload.js";
 export type { Recognizer, RecognizerEvents, RecognizerModel, RecognizerState, StartOptions } from "./recognizer.js";
 export {

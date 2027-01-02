@@ -42,6 +42,7 @@
             <li><a href="#agents">AI coding agents</a></li>
             <li><a href="#live">Live microphone</a></li>
             <li><a href="#instant">Start in seconds</a></li>
+            <li><a href="#mic">Mic button</a></li>
             <li><a href="#files">Audio and video files</a></li>
             <li><a href="#captions">Video captions</a></li>
             <li><a href="#existing">Existing speech apps</a></li>
@@ -215,6 +216,32 @@ mic.on("upgrade", () =&gt; (bar.hidden = true));</code></pre></div>
             <a href="#existing">SpeechRecognition</a>, set <code>recognition.instant = true</code>.
           </p>
           <p>Want Spark in your language? <a href="/sponsor/">Fund it</a>.</p>
+        </section>
+
+        <section id="mic" aria-labelledby="mic-title">
+          <h2 id="mic-title">Mic button</h2>
+          <p>Voice typing for a text box you already have, in one line:</p>
+          <div class="sample"><pre><code data-name="mic">import { addMic } from "tinyasr-web";
+
+addMic(document.querySelector("textarea"));</code></pre></div>
+          <p>
+            It puts a mic button next to the field and types what you say at the cursor. English starts on Spark, so the
+            first words come in seconds and the full model takes over on its own. Nothing downloads until the first click.
+            Fields that React or Vue control stay in sync.
+          </p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Option</th><th scope="col">What it does</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>lang</code></th><td>Language code. English by default.</td></tr>
+              <tr><th scope="row"><code>button</code></th><td>Use your own button instead of the round one.</td></tr>
+              <tr><th scope="row"><code>onProgress</code></th><td>Download progress, for languages other than English.</td></tr>
+              <tr><th scope="row"><code>onError</code></th><td>Called when the microphone is blocked or lost.</td></tr>
+            </tbody>
+          </table></div>
+          <p>
+            Style it with <code>.tinyasr-mic</code> and its <code>data-state</code>, which is <code>listening</code>
+            while it hears you. <code>remove()</code> takes the button away again.
+          </p>
         </section>
 
         <section id="files" aria-labelledby="files-title">
@@ -429,46 +456,35 @@ Listening.applyPolyfill(SpeechRecognition);</code></pre></div>
 
         <section id="react" aria-labelledby="react-title">
           <h2 id="react-title">React</h2>
-          <p>A complete dictation button:</p>
-          <div class="sample"><pre><code data-name="react">import { useEffect, useRef, useState } from "react";
-import { createRecognizer, wordsToText } from "tinyasr-web";
+          <p>A dictation button with the <code>useDictation</code> hook:</p>
+          <div class="sample"><pre><code data-name="react">import { useDictation } from "tinyasr-web/react";
 
 export function Dictation() {
-  const mic = useRef(null);
-  const [state, setState] = useState("idle");
-  const [text, setText] = useState("");
-  const [draft, setDraft] = useState("");
-
-  useEffect(() =&gt; () =&gt; mic.current?.stop(), []);
-
-  async function toggle() {
-    if (state === "listening") return mic.current.stop();
-    setState("starting");
-    try {
-      if (!mic.current) {
-        mic.current = await createRecognizer({ lang: "en" });
-        mic.current.on("state", setState);
-        mic.current.on("partial", (words) =&gt; setDraft(wordsToText(words)));
-        mic.current.on("final", (words) =&gt; setText((text) =&gt; `${text} ${wordsToText(words)}`));
-      }
-      await mic.current.start();
-    } catch (error) {
-      setState("idle");
-      alert(error.message);
-    }
-  }
+  const { text, listening, toggle } = useDictation();
 
   return (
     &lt;&gt;
-      &lt;button onClick={toggle} disabled={state === "starting" || state === "stopping"}&gt;
-        {state === "listening" ? "Stop" : "Start"}
-      &lt;/button&gt;
-      &lt;p&gt;
-        {text} &lt;span style={{ color: "gray" }}&gt;{draft}&lt;/span&gt;
-      &lt;/p&gt;
+      &lt;button onClick={toggle}&gt;{listening ? "Stop" : "Speak"}&lt;/button&gt;
+      &lt;p&gt;{text}&lt;/p&gt;
     &lt;/&gt;
   );
 }</code></pre></div>
+          <p>
+            English starts on Spark and moves to the full model by itself. It stops when the component goes away, and works
+            in Next.js client components. Pass <code>{ lang: "hi" }</code> for another language.
+          </p>
+          <div class="scroll"><table>
+            <thead><tr><th scope="col">Returns</th><th scope="col">What it is</th></tr></thead>
+            <tbody>
+              <tr><th scope="row"><code>text</code></th><td>Everything heard so far, with the draft at the end.</td></tr>
+              <tr><th scope="row"><code>final</code>, <code>interim</code></th><td>The settled words and the draft.</td></tr>
+              <tr><th scope="row"><code>listening</code>, <code>state</code></th><td>Whether it hears you, or the full state.</td></tr>
+              <tr><th scope="row"><code>model</code></th><td><code>"spark"</code> or <code>"full"</code>.</td></tr>
+              <tr><th scope="row"><code>error</code></th><td>The last problem, such as a blocked microphone.</td></tr>
+              <tr><th scope="row"><code>start</code>, <code>stop</code>, <code>toggle</code>, <code>reset</code></th><td>Control it. Start from a click.</td></tr>
+            </tbody>
+          </table></div>
+          <p>For a text box, <code>addMic</code> in a <code>useEffect</code> also works with controlled fields.</p>
         </section>
 
         <section id="models" aria-labelledby="models-title">
