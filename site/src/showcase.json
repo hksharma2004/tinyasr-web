@@ -1,1 +1,13 @@
-[]
+[
+  {
+    "name": "Lava",
+    "url": "https://github.com/pdromnt/lava",
+    "description": "A tiny offline voice notebook for Windows. Hold a hotkey, speak, and it adds a timestamped note to today's Markdown file. Built on TinyASR, inspired by tinyasr-web.",
+    "image": "lava.png",
+    "uses": [
+      "Windows app",
+      "English and Portuguese"
+    ],
+    "x": "wurzleroo"
+  }
+]
