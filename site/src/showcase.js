@@ -134,7 +134,14 @@ function quote(person) {
 }
 
 if (quotes.length) {
-  $("quotes").append(...quotes.map(quote));
+  const copies = quotes.map(quote);
+  for (const copy of copies) {
+    copy.classList.add("copy");
+    copy.ariaHidden = "true";
+    copy.querySelectorAll("a").forEach((link) => (link.tabIndex = -1));
+  }
+  $("quotes").append(...quotes.map(quote), ...copies);
+  $("quotes").style.setProperty("--time", `${quotes.length * 7}s`);
   $("people").hidden = false;
 }
 

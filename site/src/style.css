@@ -1921,16 +1921,36 @@ th code {
   margin-top: 3rem;
 }
 
+.rail {
+  margin-top: 0.5rem;
+  overflow: hidden;
+  mask-image: linear-gradient(to right, transparent, #000 3rem, #000 calc(100% - 3rem), transparent);
+}
+
 .quotes {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+  display: flex;
   gap: 1.25rem;
-  margin-top: 1rem;
-  padding: 0;
+  width: max-content;
+  margin: 0;
+  padding: 0.5rem 0 2rem;
   list-style: none;
+  animation: drift var(--time, 40s) linear infinite;
+}
+
+.rail:hover .quotes,
+.rail:focus-within .quotes {
+  animation-play-state: paused;
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(calc(-50% - 0.625rem));
+  }
 }
 
 .quote {
+  flex: none;
+  width: 19rem;
   display: flex;
   flex-direction: column;
   padding: 1.1rem 1.25rem 0;
@@ -2041,6 +2061,19 @@ th code {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .rail {
+    overflow-x: auto;
+    mask-image: none;
+  }
+
+  .quotes {
+    animation: none;
+  }
+
+  .quote.copy {
+    display: none;
+  }
+
   .quote {
     transition: none;
   }
