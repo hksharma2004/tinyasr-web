@@ -1,6 +1,6 @@
 {
   "name": "tinyasr-web",
-  "version": "0.5.3",
+  "version": "0.5.4",
   "description": "On-device speech recognition for the web: TinyASR in a worker, with typed API, cached models and no server.",
   "license": "Apache-2.0",
   "homepage": "https://asr.harsh1.me",
