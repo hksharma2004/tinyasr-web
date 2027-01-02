@@ -9,5 +9,15 @@
       "English and Portuguese"
     ],
     "x": "wurzleroo"
+  },
+  {
+    "name": "Voice Notes",
+    "url": "https://github.com/SanrachnaLabs/voice-notes-tinyasr",
+    "description": "Local-first voice notes for Mac, Windows and Android. Talk and it turns into text on your own machine, with no account and no cloud. Runs TinyASR fully offline.",
+    "image": "voice-notes.png",
+    "uses": [
+      "Mac, Windows and Android app"
+    ],
+    "github": "SanrachnaLabs"
   }
 ]

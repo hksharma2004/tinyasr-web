@@ -50,6 +50,13 @@ function card(project) {
     by.rel = "noopener";
     by.textContent = `by @${project.x}`;
     item.append(by);
+  } else if (project.github) {
+    const by = document.createElement("a");
+    by.className = "by";
+    by.href = `https://github.com/${project.github}`;
+    by.rel = "noopener";
+    by.textContent = `by ${project.github}`;
+    item.append(by);
   }
   return item;
 }
